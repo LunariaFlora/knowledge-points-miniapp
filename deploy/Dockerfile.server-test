@@ -1,0 +1,42 @@
+FROM python:3.12-slim AS crc-builder
+
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev \
+    && pip wheel --no-cache-dir --no-deps --no-binary=crcmod crcmod==1.7 -w /wheels
+
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    ENABLE_DEV_ENDPOINTS=0
+
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.txt /app/requirements.txt
+COPY --from=crc-builder /wheels /tmp/crc-wheels
+ARG PIP_INDEX_URL=https://pypi.org/simple
+RUN pip install --no-cache-dir --timeout 30 --retries 2 --index-url ${PIP_INDEX_URL} /tmp/crc-wheels/*.whl -r /app/requirements.txt \
+    && python -c "import importlib; assert importlib.import_module('crcmod.crcmod')._usingExtension" \
+    && rm -rf /tmp/crc-wheels
+
+RUN useradd --create-home --uid 10001 appuser \
+    && mkdir -p /app/database /app/storage/uploads \
+    && chown -R appuser:appuser /app
+
+COPY --chown=appuser:appuser app /app/app
+COPY --chown=appuser:appuser admin /app/admin
+COPY --chown=appuser:appuser storage /app/storage
+
+COPY --chown=appuser:appuser tools/video-quiz-agent/SKILL.md tools/video-quiz-agent/AGENTS.md tools/video-quiz-agent/toolkit.json /app/tools/video-quiz-agent/
+COPY --chown=appuser:appuser tools/video-quiz-agent/scripts/agent.ps1 tools/video-quiz-agent/scripts/agent.py /app/tools/video-quiz-agent/scripts/
+COPY --chown=appuser:appuser tools/video-quiz-agent/rules /app/tools/video-quiz-agent/rules
+
+USER appuser
+
+EXPOSE 8770
+
+HEALTHCHECK --interval=20s --timeout=4s --start-period=15s --retries=3 \
+  CMD python -c "from urllib.request import urlopen; urlopen('http://127.0.0.1:8770/api/health', timeout=3).read()"
+
+CMD ["python", "app/server.py", "--host", "0.0.0.0", "--port", "8770"]

@@ -1,0 +1,47 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="records-page">
+  <view class="filter-tabs"><button wx:for="{{filters}}" wx:key="value" class="{{activeFilter === item.value ? 'active' : ''}}" data-value="{{item.value}}" bindtap="changeFilter">{{item.label}}</button></view>
+  <view wx:if="{{loading}}" class="page-loading">正在加载领取礼品…</view><view wx:elif="{{!filteredItems.length}}" class="empty-state">暂无领取礼品</view>
+  <view wx:else class="record-list">
+    <view wx:for="{{filteredItems}}" wx:key="id" class="record-row">
+      <view class="record-header">
+        <view class="record-heading"><text class="record-name">{{item.displayGiftName}}</text><text class="record-copy">申请编号 {{item.request_no}}</text><text class="record-copy">兑换金额：{{item.points_cost}}积分 + {{item.coins_cost || 0}}金币</text></view>
+        <text class="record-status {{item.statusClass}}">{{item.statusLabel}}</text>
+      </view>
+      <view class="record-section record-store-section">
+        <view class="section-heading"><view class="section-mark">店</view><text>领取门店</text></view>
+        <text class="record-store-name">{{item.displayStoreName}}</text>
+        <text wx:if="{{item.displayStoreAddress}}" class="record-address">{{item.displayStoreAddress}}</text>
+        <button wx:if="{{item.hasMapLocation}}" class="store-link" hover-class="button-press" data-id="{{item.id}}" bindtap="navigateToStore"><text class="button-icon">⌖</text>查看位置并导航</button>
+      </view>
+      <view wx:if="{{item.canShowVoucher}}" class="record-section voucher-section">
+        <view class="section-heading"><view class="section-mark">码</view><text>到店核销</text></view>
+        <button class="primary-voucher" hover-class="button-press" data-id="{{item.id}}" bindtap="showVoucher">出示核销码</button>
+      </view>
+      <button wx:if="{{item.canCancel}}" class="cancel-button" hover-class="cancel-press" data-id="{{item.id}}" bindtap="cancelPickup">取消申请并退回积分和金币</button>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{voucherVisible}}" class="voucher-modal">
+  <view class="voucher-mask" catchtap="hideVoucher"></view>
+  <view class="voucher-card">
+    <view class="modal-close" bindtap="hideVoucher" hover-class="modal-close-pressed" aria-label="关闭"><view class="modal-close-visual"></view></view>
+    <view class="modal-heading"><text class="voucher-title">出示核销码</text><text class="voucher-gift">{{activeVoucher.displayGiftName}}</text></view>
+    <view class="code-panel">
+      <text class="code-panel-title">门店扫码核销</text>
+      <image wx:if="{{activeCodePath}}" class="pickup-code" src="{{activeCodePath}}" mode="aspectFit" />
+      <text wx:elif="{{codeGenerating}}" class="code-loading">正在生成核销码…</text>
+      <view wx:else class="code-fallback"><text class="fallback-label">备用核销码</text><text class="voucher-large">{{activeVoucher.voucher_code}}</text><button class="copy-large" hover-class="button-press" data-code="{{activeVoucher.voucher_code}}" bindtap="copyVoucher">复制备用核销码</button></view>
+      <text wx:if="{{codeError}}" class="code-error">{{codeError}}</text>
+    </view>
+    <view class="modal-store-card">
+      <view class="section-heading"><view class="section-mark">店</view><text>领取门店</text></view>
+      <text class="voucher-store-name">{{activeVoucher.displayStoreName}}</text>
+      <text wx:if="{{activeVoucher.displayStoreAddress}}" class="voucher-store-address">{{activeVoucher.displayStoreAddress}}</text>
+      <button wx:if="{{activeVoucher.hasMapLocation}}" class="modal-store-link" hover-class="button-press" data-id="{{activeVoucher.id}}" bindtap="navigateToStore"><text class="button-icon">⌖</text>打开地图导航</button>
+    </view>
+  </view>
+</view>
+
+</view>

@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>视频起播与稳定性实验</title>
+<style>body{font:18px system-ui;max-width:900px;margin:28px auto;background:#f4f7f6;color:#203c34}video{display:block;width:640px;max-width:100%;background:#111}button,select,input{font:inherit;padding:10px;margin:6px}pre{white-space:pre-wrap;background:white;padding:20px}label{display:block}button{cursor:pointer}</style>
+<h1>视频起播与稳定性实验</h1><p>隔离测试，不连接用户积分。起播以浏览器报告的实际呈现帧计时。</p>
+<video id="video" controls playsinline preload="none"></video>
+<label>实验<select id="mode"><option value="compare">同源三种结构对照</option><option value="continuous">分片 MP4 连续播放</option><option value="original">原 MP4 连续播放</option></select></label>
+<label>每种重复次数<input id="repetitions" type="number" value="3" min="1" max="40"></label>
+<label>连续播放秒数（0 为完整播放）<input id="seconds" type="number" value="1800" min="0"></label>
+<button id="start">开始测试</button><button id="stop">停止测试</button><pre id="result">尚未开始</pre>
+<script>
+const video=document.querySelector('#video'),output=document.querySelector('#result');
+const sources=[['original','long-source.mp4'],['compact','variants/compact.mp4'],['fragmented','variants/fragmented.mp4']];
+let cancelled=false,current=null,results=[];
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function render(){output.textContent=JSON.stringify({current,results},null,2);}
+async function run(name,url,seconds,seekCheck){
+ let start=performance.now(),first=null,waitStart=null,seekStart=null,seekTarget=null,frames=0,lastPresented=0,active=true;
+ const events=[],seekResults=[];
+ current={name,firstFrameSeconds:null,position:0,stalls:0,stallSeconds:0,error:null,seeks:seekResults};render();
+ video.pause();video.removeAttribute('src');video.load();
+ const onMetadata=()=>{current.metadataSeconds=(performance.now()-start)/1000;};
+ const onWaiting=()=>{if(first!==null&&!video.seeking&&!video.paused&&seekStart===null&&waitStart===null){waitStart=performance.now();current.stalls++;}};
+ const closeWait=()=>{if(waitStart!==null){current.stallSeconds+=(performance.now()-waitStart)/1000;waitStart=null;}};
+ const onError=()=>{current.error={code:video.error?.code,message:video.error?.message};};
+ const onSeek=()=>{if(seekStart===null){seekStart=performance.now();seekTarget=video.currentTime;}};
+ video.addEventListener('loadedmetadata',onMetadata);video.addEventListener('waiting',onWaiting);video.addEventListener('error',onError);video.addEventListener('seeking',onSeek);
+ let callbackId;
+ function frame(now,metadata){
+  frames++;lastPresented=metadata.mediaTime;
+  if(first===null){first=now;current.firstFrameSeconds=(now-start)/1000;}
+  closeWait();
+  if(seekStart!==null&&!video.seeking&&Math.abs(metadata.mediaTime-seekTarget)<2){seekResults.push({target:seekTarget,seconds:(now-seekStart)/1000});seekStart=null;}
+  callbackId=video.requestVideoFrameCallback(frame);
+ }
+ if(!video.requestVideoFrameCallback)throw new Error('This browser does not expose presented-frame timing');
+ callbackId=video.requestVideoFrameCallback(frame);
+ video.src=url+'?lab='+Date.now();start=performance.now();
+ video.play().catch(error=>{if(active&&!cancelled)current.error={name:error.name,message:error.message};});
+ let sought=false;
+ while(!cancelled&&!current.error&&!video.ended){
+  const elapsed=(performance.now()-start)/1000;
+  if(first===null&&elapsed>45){current.error={message:'No presented frame within 45 seconds'};break;}
+  if(first!==null&&seconds>0&&(performance.now()-first)/1000>=seconds)break;
+  if(first!==null&&seekCheck&&!sought&&(performance.now()-first)>3500){sought=true;seekStart=performance.now();seekTarget=Math.floor(video.duration/2);video.currentTime=seekTarget;}
+  current.position=video.currentTime;current.presentedFrames=frames;current.lastPresentedMediaTime=lastPresented;current.elapsedSeconds=elapsed;render();await sleep(200);
+ }
+ active=false;closeWait();video.pause();video.cancelVideoFrameCallback(callbackId);
+ video.removeEventListener('loadedmetadata',onMetadata);video.removeEventListener('waiting',onWaiting);video.removeEventListener('error',onError);video.removeEventListener('seeking',onSeek);
+ current.ended=video.ended;current.cancelled=cancelled;const quality=video.getVideoPlaybackQuality();current.quality={total:quality.totalVideoFrames,dropped:quality.droppedVideoFrames};
+ const record={...current,testedAt:new Date().toISOString(),userAgent:navigator.userAgent,source:url};results.push(record);
+ await fetch('/results',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(record)});render();
+}
+document.querySelector('#stop').onclick=()=>{cancelled=true;video.pause();};
+document.querySelector('#start').onclick=async()=>{
+ cancelled=false;results=[];document.querySelector('#start').disabled=true;
+ try{
+  const mode=document.querySelector('#mode').value;
+  if(mode==='compare'){
+   const repeats=Math.min(40,Math.max(1,Number(document.querySelector('#repetitions').value)));
+   for(let i=0;i<repeats&&!cancelled;i++)for(const [name,url] of (i%2?sources.slice().reverse():sources)){if(cancelled)break;await run(name,url,8,true);await sleep(300);}
+  }else{const chosen=sources[mode==='original'?0:2];await run(...chosen,Number(document.querySelector('#seconds').value),false);}
+ }catch(error){output.textContent+= '\n'+error.stack;}finally{document.querySelector('#start').disabled=false;}
+};
+</script></html>

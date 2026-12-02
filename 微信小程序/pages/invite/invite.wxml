@@ -1,0 +1,34 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="invite-page">
+  <view class="invite-panel">
+    <text class="invite-title">邀请好友 赢金币</text>
+    <text wx:if="{{policy.qualificationEnabled}}" class="invite-copy">每邀请1位新人达标，奖励{{inviterCoins}}金币；每{{policy.batchSize}}位达标，奖励{{policy.batchPoints}}积分。新人完善手机号、昵称、头像可得{{policy.profilePoints}}分，资料奖励与答题所得积分累计达到{{policy.qualificationPoints}}分即达标。</text><text wx:else class="invite-copy">每邀请1位新用户完成绑定，获得{{inviterCoins}}金币。金币可与积分一起兑换礼品。</text>
+    <view class="invite-code-strip"><text>我的邀请码</text><text>{{inviteCode}}</text></view>
+    <view class="invite-stats"><view><text class="stat-value">{{inviteTotal}}</text><text class="stat-label">邀请总人数</text></view><view><text class="stat-value">{{inviteSuccess}}</text><text class="stat-label">已奖励</text></view></view>
+    <button class="poster-trigger" bindtap="showPoster">生成邀请海报</button>
+  </view>
+  <view class="invite-binding"><button wx:if="{{!invitationBinding}}" class="bind-entry" bindtap="openBindInvite">绑定邀请码 <text>›</text></button><view wx:else class="bound-summary"><text>已绑定邀请码</text><text>{{invitationBinding.inviter_name}}</text></view></view>
+  <text class="invite-list-title">我邀请的好友</text>
+  <view wx:if="{{!items.length}}" class="empty-state">暂无邀请记录</view>
+  <view wx:else class="invite-list"><view wx:for="{{items}}" wx:key="id" class="invite-row"><text>{{item.invitee_name}}</text><text>{{item.status === 'REWARDED' ? '已奖励' : !policy.qualificationEnabled ? '待奖励' : !item.newUserEligible ? '历史绑定' : '待达标'}}<text wx:if="{{policy.qualificationEnabled && item.newUserEligible && item.status !== 'REWARDED'}}"> {{item.eligiblePoints}} / {{policy.qualificationPoints}}分</text></text></view></view>
+</view>
+
+<view wx:if="{{posterVisible}}" class="poster-modal">
+  <view class="poster-mask" catchtap="hidePoster"></view>
+  <view class="invite-poster">
+    <view class="poster-preview">
+      <image wx:if="{{generatedPosterPath}}" class="poster-generated-image" src="{{generatedPosterPath}}" mode="aspectFit" />
+      <image wx:else class="poster-image" src="{{posterImage}}" mode="aspectFit" />
+      <view wx:if="{{posterGenerating}}" class="poster-generating">正在准备图片</view>
+    </view>
+    <view class="modal-close" bindtap="hidePoster" hover-class="modal-close-pressed" aria-label="关闭"><view class="modal-close-visual"></view></view>
+    <view class="poster-actions">
+      <button class="poster-action" disabled="{{!generatedPosterPath}}" bindtap="sharePosterImage">转发海报</button>
+      <button class="poster-action" disabled="{{!generatedPosterPath}}" bindtap="savePoster">保存图片</button>
+      <button class="poster-action poster-mini-share" open-type="share">分享小程序</button>
+    </view>
+  </view>
+</view>
+
+<view wx:if="{{bindInviteVisible}}" class="bind-modal"><view class="bind-mask" catchtap="closeBindInvite"></view><view class="bind-card"><view class="modal-close" bindtap="closeBindInvite" hover-class="modal-close-pressed" aria-label="关闭"><view class="modal-close-visual"></view></view><text class="bind-title">绑定邀请码</text><text class="bind-copy">绑定后不可更改</text><input class="bind-input" maxlength="8" value="{{inviteInput}}" placeholder="请输入邀请码" bindinput="inviteInputChange"/><button class="bind-submit" loading="{{binding}}" disabled="{{binding}}" bindtap="submitBindInvite">确认绑定</button></view></view>
+</view>

@@ -1,0 +1,31 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="videos-page">
+  <view class="points-strip" style="{{headerBackgroundStyle}}">
+    <view class="points-cell"><text>我的积分</text><text class="points-value">{{points}}</text></view>
+    <view class="points-cell"><text>累计观看</text><text class="points-value watch-value">{{watchDuration}}</text></view>
+    <button class="exchange-link" bindtap="goExchange">去兑换 →</button>
+  </view>
+  <view class="topic-toolbar">
+    <scroll-view class="category-tabs" scroll-into-view="{{activeTopicAnchor}}" scroll-x enhanced show-scrollbar="false"><view class="category-row"><button wx:for="{{categories}}" wx:key="id" id="topic-tab-{{index}}" class="category-button {{item.id === activeCategory ? 'active' : ''}}" data-category="{{item.id}}" bindtap="changeCategory">{{item.name}}</button></view></scroll-view>
+    <button class="topic-toggle" bindtap="toggleTopics" disabled="{{loading || topicEditing}}" aria-label="{{topicExpanded ? '收起专题' : '展开专题'}}"><view class="topic-bars"><view></view><view></view><view></view></view><text>{{topicExpanded ? '收起' : '专题'}}</text></button>
+  </view>
+  <view wx:if="{{topicExpanded}}" class="topic-panel">
+    <view class="topic-panel-head"><text wx:if="{{!topicEditing}}">全部专题</text><button class="topic-secondary" wx:if="{{!topicEditing}}" bindtap="editTopics">调整顺序</button><button wx:else class="topic-secondary topic-cancel" bindtap="cancelTopics">取消</button></view>
+    <block wx:if="{{!topicEditing}}"><input class="topic-search" placeholder="搜索专题" value="{{topicSearch}}" bindinput="topicSearchInput"/><scroll-view scroll-y class="topic-choices" style="height:{{topicChoicesHeight}}"><view class="topic-grid"><button wx:for="{{visibleTopics}}" wx:key="id" class="topic-chip {{item.id === activeCategory ? 'chosen' : ''}}" data-category="{{item.id}}" bindtap="changeCategory">{{item.name}}</button></view><text wx:if="{{!visibleTopics.length}}">没有找到相关专题</text></scroll-view></block>
+    <block wx:else><scroll-view scroll-y class="topic-sort-list" style="height:{{topicSortHeight}}"><view class="topic-sort-content"><view wx:for="{{topicDraft}}" wx:key="id" class="topic-sort-row"><text>{{item.name}}</text><text wx:if="{{index === 0}}" class="topic-fixed">固定</text><view wx:else class="topic-sort-actions"><button data-index="{{index}}" data-step="-1" bindtap="moveTopic" disabled="{{index === 1}}">上移</button><button data-index="{{index}}" data-step="1" bindtap="moveTopic" disabled="{{index === topicDraft.length - 1}}">下移</button></view></view></view></scroll-view><view class="topic-save-row"><button class="topic-secondary" bindtap="resetTopics">恢复默认</button><button class="topic-save" bindtap="saveTopics">保存顺序</button></view></block>
+  </view>
+  <view wx:if="{{loading}}" class="page-loading">正在加载知识视频…</view>
+  <view wx:elif="{{errorMessage}}" class="page-error">{{errorMessage}}</view>
+  <view wx:elif="{{!filteredVideos.length}}" class="empty-state">这个分类暂时没有视频</view>
+  <view wx:else class="video-list">
+    <button wx:for="{{filteredVideos}}" wx:key="id" class="video-item" data-id="{{item.id}}" hover-class="video-item-active" bindtap="openPlayer">
+      <view class="video-thumb">
+        <image src="{{item.displayCover}}" mode="aspectFill" />
+        <text class="video-play">▶</text><text class="reward-tag {{item.watched ? 'watched-tag' : ''}}">{{item.rewardLabel}}</text><text class="duration-tag">{{item.displayDuration}}</text>
+      </view>
+      <view class="video-copy"><text wx:if="{{item.isRecent}}" class="recent-label">最近观看 · {{item.completed ? '已看完' : item.resumeText}}</text><text class="video-title">{{item.title}}</text><view wx:if="{{item.displayTags.length}}" class="video-tags"><text wx:for="{{item.displayTags}}" wx:for-item="tag" wx:key="*this" class="video-tag">{{tag}}</text></view><view class="video-meta-row"><text class="video-meta">{{item.category}}</text><view class="compact-view-count"><view class="eye-icon"></view><text>{{item.displayViews}}</text></view></view><text wx:if="{{item.watched}}" class="card-progress-text">{{item.progressText}}</text></view>
+    </button>
+  </view>
+</view>
+
+</view>

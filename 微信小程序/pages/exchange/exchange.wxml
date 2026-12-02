@@ -1,0 +1,21 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="exchange-page">
+  <view class="balance-card" style="{{headerBackgroundStyle}}">
+    <view><text class="balance-value">{{points}}</text><text class="balance-label">当前可用积分</text></view>
+    <view><text class="balance-value {{watchDurationCompact ? 'balance-value-compact' : ''}}">{{watchDuration}}</text><text class="balance-label">累计观看</text></view>
+  </view>
+  <view class="coin-wallet" bindtap="openCoins">当前金币：{{coins || 0}}　查看明细 ›</view>
+  <view wx:if="{{allStores.length}}" class="store-switcher" bindtap="openStores" hover-class="store-picker-pressed" role="button" aria-label="选择领取门店"><text class="store-switch-label">当前领取门店</text><view class="store-picker-box"><view class="store-copy"><text class="store-picker-name">{{allStores[storeIndex].name}}</text><text class="store-address-line">{{allStores[storeIndex].address || '地址待完善'}}</text></view><view class="store-picker-action"><text>查询</text></view></view></view>
+  <text class="exchange-heading">可兑换礼品</text>
+  <view wx:if="{{loading}}" class="page-loading">正在加载礼品…</view>
+  <view wx:elif="{{errorMessage}}" class="page-error">{{errorMessage}}</view>
+  <view wx:else class="exchange-list">
+    <button wx:for="{{gifts}}" wx:key="id" class="exchange-item" data-id="{{item.id}}" bindtap="openGift">
+      <image src="{{item.displayImage}}" mode="aspectFill" />
+      <view class="exchange-info"><text class="gift-name">{{item.name}}</text><text class="gift-points">{{item.points_cost}}积分 + {{item.coins_cost || 0}}金币</text><text class="redeem-state {{item.canRedeem ? '' : 'disabled'}}">{{item.redeemLabel}}</text></view>
+    </button>
+  </view>
+  <view class="safe-tip">所有礼品兑换后生成到店领取凭证，请前往选择的门店领取</view>
+</view>
+
+</view>

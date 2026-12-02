@@ -1,0 +1,32 @@
+{
+  "Version": "1",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "oss:GetObject",
+        "oss:PutObject",
+        "oss:AbortMultipartUpload",
+        "oss:ListParts"
+      ],
+      "Resource": [
+        "acs:oss:*:*:your-oss-bucket/knowledge-points/videos/*"
+      ]
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["oss:ListObjects"],
+      "Resource": ["acs:oss:*:*:your-oss-bucket"],
+      "Condition": {
+        "StringLike": {
+          "oss:Prefix": ["knowledge-points/videos/*"]
+        }
+      }
+    },
+    {
+      "Effect": "Allow",
+      "Action": ["oss:GetBucketLocation", "oss:GetBucketCors"],
+      "Resource": ["acs:oss:*:*:your-oss-bucket"]
+    }
+  ]
+}

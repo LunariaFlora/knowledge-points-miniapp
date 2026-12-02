@@ -1,0 +1,26 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="profile-page">
+  <view class="profile-hero" >
+    <image class="profile-wave" src="https://api.example.com/media/defaults/profile-aqua-20260910.png" mode="aspectFill"/>
+    <view class="profile-wave-blend"></view>
+    <button class="settings-entry" bindtap="openSettings" hover-class="settings-entry-pressed" aria-label="设置"><view class="settings-sliders"><view class="settings-line"></view><view class="settings-line"></view><view class="settings-line"></view></view><text>设置</text></button>
+    <button class="profile-identity" bindtap="openSettings" hover-class="profile-identity-pressed"><image wx:if="{{avatarUrl}}" class="avatar avatar-image" src="{{avatarUrl}}" mode="aspectFill"/><view wx:else class="avatar">氧</view><view class="identity-copy"><text class="profile-name">{{userName}}</text><text wx:if="{{!profileCompleted}}" class="profile-copy">头像和昵称可在设置中修改 ›</text></view></button>
+  </view>
+  <view class="profile-metrics">
+    <button data-page="points" bindtap="openPage"><text class="metric-value">{{points}}</text><text class="metric-label">当前积分</text></button>
+    <button bindtap="openCoins"><text class="metric-value">{{coins || 0}}</text><text class="metric-label">我的金币</text></button>
+    <button data-page="invite" bindtap="openPage"><text class="metric-value">{{successfulInvites}}</text><text class="metric-label">已推荐</text></button>
+  </view>
+  <view class="profile-menu">
+    <button wx:if="{{canVerify}}" bindtap="openScanVerify"><text class="menu-icon">核</text><text>扫码核销</text><text class="arrow">›</text></button>
+    <button data-page="rules" bindtap="openPage"><text class="menu-icon">规</text><text>活动规则</text><text class="arrow">›</text></button>
+    <button wx:if="{{!accountActive}}" bindtap="manualLogin"><text class="menu-icon">登</text><text>登录</text><text class="arrow">›</text></button>
+    <button data-page="records" bindtap="openPage"><text class="menu-icon">兑</text><text>领取礼品</text><text class="arrow">›</text></button>
+    <button data-page="invite" bindtap="openPage"><text class="menu-icon">邀</text><text>我的邀请</text><text class="arrow">›</text></button>
+    <button bindtap="callService"><text class="menu-icon">服</text><text>联系客服 <text wx:if="{{customerServicePhone}}" class="phone">{{customerServicePhone}}</text><text wx:else class="phone-muted">暂未设置</text></text><text class="arrow">›</text></button>
+    <button data-page="points" bindtap="openPage"><text class="menu-icon">明</text><text>积分明细</text><text class="arrow">›</text></button>
+  </view>
+  <view wx:if="{{errorMessage}}" class="page-error">{{errorMessage}}</view>
+</view>
+
+</view>

@@ -1,0 +1,52 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+let stored, fail = false, registered, loads = 0, shows = 0;
+global.wx = {getStorageSync: () => stored, setStorageSync: (key, value) => {if (fail) throw Error('full'); stored = value;}};
+global.Page = options => {registered = options;};
+const pages = [];
+global.getCurrentPages = () => pages;
+const mode = require('../微信小程序/utils/reading-mode');
+const tab = {data: {}, setData(data) {Object.assign(this.data, data);}};
+const page = {data: {}, setData(data) {Object.assign(this.data, data);}, getTabBar: () => tab};
+pages.push(page);
+assert.equal(mode.current(), 'care');
+mode.register({data: {points: 400}, onLoad(value) {loads++; assert.equal(value, 7); return 'loaded';}, onShow() {shows++; return Promise.resolve('shown');}});
+assert.equal(registered.data.points, 400);
+assert.equal(registered.onLoad.call(page, 7), 'loaded');
+assert.equal(page.data.readingMode, 'care');
+assert.equal(tab.data.readingMode, 'care');
+assert.ok(mode.set('standard'));
+assert.equal(page.data.readingMode, 'standard');
+assert.equal(tab.data.readingMode, 'standard');
+assert.match(page.data.readingStyle, /--reading-25-42:25rpx/);
+assert.equal(mode.current(), 'standard');
+const before = page.data.readingStyle;
+assert.equal(mode.set('bad'), false);
+assert.equal(page.data.readingStyle, before);
+fail = true;
+assert.throws(() => mode.set('care'));
+assert.equal(page.data.readingMode, 'standard');
+fail = false;
+mode.set('care');
+assert.match(page.data.readingStyle, /--reading-25-42:42rpx/);
+assert.equal(mode.current(), 'care');
+const root = path.join(__dirname, '../微信小程序/pages');
+for (const folder of fs.readdirSync(root)) {
+  assert.match(fs.readFileSync(path.join(root, folder, folder + '.js'), 'utf8'), /reading-mode.*register/);
+  assert.match(fs.readFileSync(path.join(root, folder, folder + '.wxml'), 'utf8'), /^<view class="reading-root" style="\{\{readingStyle\}\}">/);
+}
+registered.onShow.call(page).then(result => {
+  assert.equal(result, 'shown'); assert.equal(loads, 1); assert.equal(shows, 1);
+  console.log('PASS: default, persistence, both modes, cached pages, tab bar, invalid mode, failed save, preserved lifecycle and every page wired');
+});
+
+const config = JSON.parse(fs.readFileSync(path.join(root, '../app.json'), 'utf8'));
+assert.ok(config.pages.includes('pages/reading/reading'));
+const settingsTemplate = fs.readFileSync(path.join(root, 'settings/settings.wxml'), 'utf8');
+assert.match(settingsTemplate, /bindtap="openReadingMode"/);
+assert.doesNotMatch(settingsTemplate, /reading-example|changeReadingMode/);
+const modeTemplate = fs.readFileSync(path.join(root, 'reading/reading.wxml'), 'utf8');
+assert.equal((modeTemplate.match(/bindtap="changeReadingMode"/g) || []).length, 2);
+assert.doesNotMatch(modeTemplate, /<view[^>]*bindtap=/);
+console.log('PASS: separate registered settings route, passive samples, two explicit mode buttons');

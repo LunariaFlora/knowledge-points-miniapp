@@ -1,0 +1,41 @@
+.verifier-page { min-height: 100vh; padding: 40rpx 30rpx; box-sizing: border-box; background: #f3f8f6; }
+.login-card, .verify-card { padding: 44rpx 34rpx; background: #fff; border-radius: 28rpx; box-shadow: 0 14rpx 35rpx rgba(24,99,80,.08); }
+.page-title { display: block; color: #173f37; font-size:var(--reading-38-47,47rpx); font-weight: 800; text-align: center; }
+.page-copy, .staff-store { display: block; margin-top: 16rpx; color: #52645f; font-size:var(--reading-27-44,44rpx); line-height: 1.6; text-align: center; }
+.field-label { display: block; margin-top: 30rpx; color: #526761; font-size:var(--reading-27-44,44rpx); }
+.field-box { box-sizing: border-box; width: 100%; height: 88rpx; margin-top: 10rpx; padding: 0 24rpx; color: #173f37; background: #f8fbfa; border: 2rpx solid #d0e0db; border-radius: 16rpx; font-size:var(--reading-30-40,40rpx); }
+.primary-button, .scan-button { width: 100%; min-height: 94rpx; margin-top: 40rpx; display: flex; align-items: center; justify-content: center; color: #fff; background: #198f9b; border: 0; border-radius: 48rpx; font-size:var(--reading-31-40,40rpx); font-weight: 800; }
+.scan-button { min-height: 180rpx; margin-top: 55rpx; border-radius: 30rpx; font-size:var(--reading-33-44,44rpx); }
+.staff-name { display: block; margin-top: 28rpx; color: #0b8e71; font-size:var(--reading-28-44,44rpx); font-weight: 800; text-align: center; }
+.success-message, .error-message { display: block; margin-top: 25rpx; font-size:var(--reading-28-44,44rpx); line-height: 1.6; text-align: center; }
+.success-message { color: #0b8e71; }.error-message { color: #c6534d; }
+.logout-button { min-height: 72rpx; margin-top: 50rpx; color: #52645f; background: #edf4f1; border: 0; border-radius: 36rpx; font-size:var(--reading-27-44,44rpx); }
+
+.pickup-card{display:flex;flex-direction:column;gap:16rpx;margin-top:24rpx;padding:24rpx;border:1rpx solid #e1e8e4;border-radius:20rpx;background:#f7faf8}
+
+.verifier-page { padding: 28rpx; box-sizing: border-box; background: #f5f8f5; }
+.verify-card,.login-card { padding: 36rpx 28rpx; box-shadow: 0 8rpx 26rpx rgba(44,75,46,.04); border: 1rpx solid #e5ece4; }
+.page-title { font-size:var(--reading-38-44,44rpx); color: #263b2b; }
+.staff-name { font-size:var(--reading-28-44,44rpx); margin-top: 14rpx; color: #52645f; font-weight: 500; }
+.scan-button { margin-top: 32rpx; min-height: 160rpx; gap: 22rpx; border-radius: 20rpx; font-size:var(--reading-33-40,40rpx); background: #198f9b; }
+.scan-mark { position: relative; width: 44rpx; height: 44rpx; border: 3rpx solid currentColor; border-radius: 8rpx; }
+.scan-mark::after { content: ''; position: absolute; left: 6rpx; right: 6rpx; top: 20rpx; height: 3rpx; background: currentColor; }
+.voucher-query { margin-top: 36rpx; padding-top: 28rpx; border-top: 1rpx solid #e7ede6; }
+.query-heading { display: block; margin-bottom: 18rpx; font-size:var(--reading-26-44,44rpx); color: #52645f; }
+.query-controls { display: flex; gap: 16rpx; align-items: center; }
+.voucher-field { box-sizing: border-box; flex: 1; min-width: 0; height: 92rpx; padding: 0 20rpx; border: 2rpx solid #dde6dc; background: #f8faf7; border-radius: 16rpx; font-size:var(--reading-27-44,44rpx); }
+.query-button { flex: none; min-width: 120rpx; height: 92rpx; padding: 0 24rpx; display: flex; align-items: center; justify-content: center; color: #26783e; background: #eaf4e6; border-radius: 16rpx; font-size:var(--reading-28-44,44rpx); font-weight: 600; }
+.query-button[disabled] { color: #52645f; background: #f0f3ee; }
+.logout-button { display: flex; justify-content: center; align-items: center; min-height: 88rpx; margin-top: 20rpx; padding: 16rpx 24rpx; box-sizing: border-box; border-radius: 16rpx; color: #46704b; background: #edf4e9; text-align: center; }
+.pickup-card .staff-name { margin: 0; text-align: left; color: #263b2b; font-weight: 600; }
+
+.scan-button { min-height: 184rpx; padding: 28rpx; box-sizing: border-box; justify-content: flex-start; gap: 26rpx; background: #198f9b; text-align: left; }
+.scan-art { flex: none; width: 112rpx; height: 112rpx; padding: 12rpx; box-sizing: border-box; border-radius: 20rpx; background: #fff; }
+.scan-art image { width: 88rpx; height: 88rpx; display: block; }
+.scan-copy { display: flex; flex-direction: column; gap: 12rpx; font-size:var(--reading-32-40,40rpx); min-width: 0; }
+.scan-caption { font-size:var(--reading-23-44,44rpx); color: #fff; font-weight: 400; }
+
+.scan-button,.primary-button { background: #198f9b; }
+.scan-art { padding: 0; overflow: hidden; }
+.scan-art image { width: 100%; height: 100%; }
+.scan-copy{line-height:1.5}.primary-button{height:auto;padding:20rpx 16rpx}.voucher-query{min-width:0}.query-button{height:auto;min-height:96rpx}.pickup-card{overflow-wrap:anywhere}

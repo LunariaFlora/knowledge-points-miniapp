@@ -1,0 +1,19 @@
+<view class="reading-root" style="{{readingStyle}}">
+  <view class="reading-page">
+    <text class="reading-heading">选择适合您的阅读方式</text>
+    <text class="reading-intro">随时切换，本设备会记住您的选择。</text>
+    <view class="mode-card">
+      <text class="mode-title">标准版</text>
+      <text class="mode-description">常规字号，浏览更紧凑，一屏能看到更多内容。</text>
+      <view class="reading-example example-standard" aria-hidden="true"><view class="paper-heading">健康知识</view><text>观看科普视频，了解健康知识。</text><view class="paper-divider"></view><text>我的积分　3000</text></view>
+      <button class="mode-action {{readingMode === 'standard' ? 'mode-selected' : ''}}" disabled="{{readingMode === 'standard'}}" data-mode="standard" bindtap="changeReadingMode" hover-class="mode-pressed">{{readingMode === 'standard' ? '✓ 已选择标准版' : '切换标准版'}}</button>
+    </view>
+    <view class="mode-card">
+      <text class="mode-title">关怀模式</text>
+      <text class="mode-description">文字明显更大，说明更易读，看视频、选礼品更轻松。</text>
+      <view class="reading-example example-care" aria-hidden="true"><view class="paper-heading">健康知识</view><text>观看科普视频，了解健康知识。</text><view class="paper-divider"></view><text>我的积分　3000</text></view>
+      <button class="mode-action {{readingMode === 'care' ? 'mode-selected' : ''}}" disabled="{{readingMode === 'care'}}" data-mode="care" bindtap="changeReadingMode" hover-class="mode-pressed">{{readingMode === 'care' ? '✓ 已选择关怀模式' : '开启关怀模式'}}</button>
+    </view>
+    <text class="reading-footnote">两种模式的功能相同，切换不会影响积分和学习记录。</text>
+  </view>
+</view>

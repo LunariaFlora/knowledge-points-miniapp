@@ -1,0 +1,14 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="store-page">
+  <block wx:if="{{store}}"><swiper wx:if="{{store.photos.length}}" class="store-gallery" indicator-dots="{{store.photos.length > 1}}"><swiper-item wx:for="{{store.photos}}" wx:key="*this"><image src="{{item}}" mode="aspectFill" data-url="{{item}}" bindtap="previewPhoto" /></swiper-item></swiper>
+    <view class="store-heading"><text class="store-eyebrow">领取门店</text><text class="detail-name">{{store.name}}</text><view class="hours"><text class="hours-dot"></text><text>{{store.business_hours || '营业时间请电话咨询'}}</text></view></view>
+    <view class="contact-card">
+      <view class="address-section"><text class="section-caption">门店地址</text><text class="detail-address">{{store.address || '地址待完善'}}</text><view class="address-actions"><button class="copy-action" bindtap="copyAddress" disabled="{{!store.address}}">复制地址</button><button class="navigate-action" bindtap="navigate" loading="{{navigating}}" disabled="{{navigating}}">导航到店</button></view></view>
+      <button class="telephone-row" bindtap="callStore" disabled="{{!store.contact_phone}}"><view><text class="section-caption">联系电话</text><text class="telephone-number">{{store.contact_phone || '暂未设置'}}</text></view><text class="telephone-label">{{store.contact_phone ? '拨打' : ''}}</text></button>
+    </view>
+    <view class="store-bottom"><button class="select-action" bindtap="selectStore" loading="{{selecting}}" disabled="{{selected || selecting}}">{{selected ? '当前领取门店' : '选择此门店领取'}}</button></view>
+  </block>
+  <text wx:if="{{errorMessage}}" class="page-error">{{errorMessage}}</text>
+</view>
+
+</view>

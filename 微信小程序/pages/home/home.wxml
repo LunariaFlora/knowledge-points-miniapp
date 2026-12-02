@@ -1,0 +1,26 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="home-page">
+  <view class="health-banner {{!isBannerReady ? 'health-banner-pending' : ''}}" hover-class="health-banner-active" bindtap="goVideos" aria-role="button" aria-label="点击观看视频">
+    <image wx:if="{{homeBannerImage}}" class="health-banner-image {{!isBannerReady ? 'banner-image-pending' : ''}}" src="{{homeBannerImage}}" mode="widthFix" bindload="bannerLoad" binderror="bannerError" />
+    <view wx:if="{{!isBannerReady && showLoadFallback}}" class="banner-fallback"><text>知识视频</text><text>点击观看视频 →</text></view>
+  </view>
+  <view wx:if="{{hasContent || showLoadFallback}}" class="section-copy">
+    <view class="section-heading"><text class="section-title">{{homeGiftSectionTitle}}</text><navigator class="rules-entry" url="/pages/rules/rules" open-type="navigate" hover-class="rules-entry-pressed" aria-role="button">查看规则</navigator></view>
+    <text class="section-subtitle">{{homeSubtitle}}</text>
+  </view>
+  <view wx:if="{{loading && showLoadFallback}}" class="page-loading">正在加载礼品…</view>
+  <view wx:elif="{{errorMessage && showLoadFallback}}" class="page-error">{{errorMessage}}</view>
+  <view wx:elif="{{hasContent}}" class="gift-grid">
+    <button wx:for="{{gifts}}" wx:key="id" class="gift-tile" data-id="{{item.id}}" hover-class="gift-tile-active" bindtap="goExchange">
+      <view class="image-wrap">
+        <image class="gift-image" src="{{item.displayImage}}" mode="aspectFill" />
+
+      </view>
+      <text class="gift-name">{{item.name}}</text>
+
+      <text class="points-price">{{item.points_cost}}积分 + {{item.coins_cost || 0}}金币</text>
+    </button>
+  </view>
+</view>
+
+</view>

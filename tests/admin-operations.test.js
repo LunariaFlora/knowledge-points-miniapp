@@ -1,0 +1,30 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {JSDOM}=require(process.env.JSDOM_PATH || '../logs/admin-qa/node_modules/jsdom');
+const dom=new JSDOM(fs.readFileSync('admin/index.html','utf8'),{url:'http://localhost',runScripts:'outside-only'});
+const w=dom.window,d=w.document;
+let confirm=true,requests=[],switches=[];
+const row={id:1,request_no:'PU-1',status:'WAIT_CONTACT',user_name:'测试',contact_name:'顾客',contact_mobile:'13800000000',gift_name:'礼品',store_name:'门店',voucher_code:'ABC'};
+w.eval('var state={staff:{role:"ADMIN"}};var loadPickups;');
+w.escapeHtml=x=>String(x||'').replaceAll('<','&lt;');w.formatChinaTime=x=>x||'';w.pickupStatus={WAIT_CONTACT:'待联系'};
+w.askConfirmation=async()=>confirm;w.toast=()=>{};w.loadGifts=async()=>{};w.runPickupAction=()=>{};
+w.api=async(path,opts)=>{requests.push({path,opts});return opts?{updatedIds:[1],skippedIds:[]}:{items:[row]};};
+w.eval(fs.readFileSync('admin/pickups.js','utf8'));
+const tick=()=>new Promise(r=>setImmediate(r));
+(async()=>{
+ await w.loadPickups();
+ d.querySelector('#pickup-select-all').click();assert.equal(d.querySelector('#pickup-selected-count').textContent,'1');
+ confirm=false;d.querySelector('[data-pickup-bulk=delete]').click();await tick();
+ assert.equal(requests.filter(r=>r.opts).length,0,'cancel deletion makes no API mutation');
+ confirm=true;d.querySelector('[data-pickup-bulk=delete]').click();await tick();await tick();
+ const mutation=requests.find(r=>r.opts);assert.equal(JSON.parse(mutation.opts.body).action,'delete');assert.deepEqual(JSON.parse(mutation.opts.body).ids,[1]);
+ d.querySelector('#pickup-search').value='不存在';d.querySelector('#pickup-search').dispatchEvent(new w.Event('input'));
+ assert.equal(d.querySelectorAll('.pickup-select').length,0);assert.equal(d.querySelector('#pickup-select-all').disabled,true);
+ w.matchMedia=()=>({matches:true});w.HTMLElement.prototype.scrollIntoView=()=>{};w.switchSection=async section=>switches.push(section);
+ w.eval(fs.readFileSync('admin/dashboard-links.js','utf8'));
+ const cards=[...d.querySelectorAll('.dashboard-link')];assert.equal(cards.length,6);
+ for(const card of cards){card.click();await tick();}
+ assert.deepEqual(switches,['points','videos','gifts','gifts','watch','invites']);
+ assert.equal(d.querySelector('#pickup-status-filter').value,'PICKED_UP');
+ cards[0].dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await tick();assert.equal(switches.at(-1),'points');
+ console.log('PASS: bulk selection, cancelled and confirmed delete, filter empty state, six dashboard routes and keyboard navigation');dom.window.close();
+})().catch(e=>{console.error(e);dom.window.close();process.exitCode=1;});

@@ -1,0 +1,26 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="verifier-page">
+  <view wx:if="{{!loggedIn}}" class="login-card">
+    <text class="page-title">工作人员登录</text>
+    <text class="page-copy">登录后可扫描用户出示的核销码</text>
+    <button class="primary-button" loading="{{loggingIn}}" disabled="{{loggingIn}}" bindtap="wechatLogin">使用已关联微信登录</button>
+    <text class="field-label">账号</text><input class="field-box" value="{{username}}" placeholder="请输入工作人员账号" bindinput="usernameInput" />
+    <text class="field-label">密码</text><input class="field-box" password value="{{password}}" placeholder="请输入密码" bindinput="passwordInput" />
+    <button class="primary-button" loading="{{loggingIn}}" disabled="{{loggingIn}}" bindtap="login">登录</button>
+    <text wx:if="{{errorMessage}}" class="error-message">{{errorMessage}}</text>
+  </view>
+  <view wx:else class="verify-card">
+    <text class="page-title">扫码核销</text>
+    <text class="staff-name">{{staff.displayName}}</text>
+    <text wx:if="{{staff.role !== 'ADMIN' && staff.storeName}}" class="staff-store">{{staff.storeName}}</text>
+    <text wx:if="{{staff.role !== 'ADMIN' && !staff.storeId}}" class="page-copy">暂未分配门店，请由管理员分配后重新登录。</text>
+    <button class="scan-button" loading="{{scanning}}" disabled="{{scanning || (staff.role !== 'ADMIN' && !staff.storeId)}}" bindtap="scanVerify"><view class="scan-art"><image wx:if="{{scanArtworkUrl}}" src="{{scanArtworkUrl}}" binderror="scanArtworkError" mode="aspectFit"/></view><view class="scan-copy"><text>扫描核销码</text><text class="scan-caption">扫一扫顾客的领取凭证</text></view></button>
+    <view class="voucher-query"><text class="query-heading">手动查询</text><view class="query-controls"><input class="voucher-field" value="{{voucherInput}}" bindinput="voucherInput" bindconfirm="lookupVoucher" confirm-type="search" placeholder="输入备用核销码" aria-label="备用核销码"/><button class="query-button" bindtap="lookupVoucher" disabled="{{!voucherInput || (staff.role !== 'ADMIN' && !staff.storeId)}}">查询</button></view></view>
+    <view wx:if="{{pending}}" class="pickup-card"><text class="staff-name">确认领取</text><text>{{pending.giftName}}</text><text>{{pending.storeName}} · {{pending.contactName}}</text><button class="primary-button" bindtap="confirmVerify" loading="{{confirming}}" disabled="{{confirming}}">确认核销并交付礼品</button><button class="logout-button" bindtap="cancelVerify" disabled="{{confirming}}">取消</button></view>
+    <text wx:if="{{lastResult}}" class="success-message">{{lastResult}}</text>
+    <text wx:if="{{errorMessage}}" class="error-message">{{errorMessage}}</text>
+    <view class="pickup-card" wx:for="{{pickups}}" wx:key="id"><text class="staff-name">{{item.gift_name}}</text><text>{{item.store_name}} · {{item.contact_name}}</text><button class="logout-button" data-phone="{{item.contact_mobile}}" bindtap="callContact">联系顾客</button><button wx:if="{{item.status === 'WAIT_CONTACT'}}" class="logout-button" data-id="{{item.id}}" bindtap="markContacted">标记已联系</button><text wx:else>待到店领取</text></view>
+  </view>
+</view>
+
+</view>

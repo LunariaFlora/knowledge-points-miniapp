@@ -1,0 +1,19 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="stores-page store-list-page">
+  <view class="store-search"><view class="search-icon"></view><input value="{{keyword}}" bindinput="searchInput" placeholder="搜索门店名称、地址" confirm-type="search" aria-label="搜索门店"/><button wx:if="{{keyword}}" bindtap="clearSearch" class="search-clear" aria-label="清空搜索">清空</button></view>
+  <text class="store-list-count">{{keyword ? '搜索结果' : '领取门店'}} · {{visibleStores.length}}</text>
+  <view wx:for="{{visibleStores}}" wx:key="id" class="store-detail-card store-list-card">
+    <view data-id="{{item.id}}" bindtap="openDetail" hover-class="store-card-pressed" role="button" aria-label="查看门店详情">
+      <text wx:if="{{item.id === selectedStoreId}}" class="current-store-tag">当前门店</text>
+      <text class="store-title">{{item.name}}</text>
+      <text class="store-address">{{item.address || '地址待完善'}}</text>
+      <text class="store-meta">{{item.business_hours || '营业时间请联系门店'}}</text>
+    </view>
+    <view class="store-actions"><button class="store-detail-link" data-id="{{item.id}}" bindtap="openDetail">门店详情 <text>›</text></button><button wx:if="{{item.id !== selectedStoreId}}" class="primary" data-id="{{item.id}}" bindtap="selectStore" disabled="{{selecting}}">选择门店</button></view>
+  </view>
+  <view wx:if="{{loading}}" class="store-empty">正在加载门店…</view>
+  <view wx:elif="{{!visibleStores.length && !errorMessage}}" class="store-empty"><text>{{keyword ? '没有找到相关门店' : '暂无可领取门店'}}</text><button wx:if="{{keyword}}" bindtap="clearSearch">查看全部门店</button></view>
+  <text wx:if="{{errorMessage}}" class="page-error">{{errorMessage}}</text>
+</view>
+
+</view>

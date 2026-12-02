@@ -1,0 +1,4 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="rules-page {{readingMode === 'care' ? 'rules-page--care' : ''}}"><view class="rules-card"><text class="rules-title">活动规则</text><rich-text class="rule-copy" nodes="{{rulesHtml}}" user-select space="nbsp"></rich-text><text wx:if="{{errorMessage}}">{{errorMessage}}</text></view></view>
+
+</view>

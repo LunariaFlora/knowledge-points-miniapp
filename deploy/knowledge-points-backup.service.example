@@ -1,0 +1,8 @@
+[Unit]
+Description=Knowledge points SQLite database backup
+Wants=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /srv/knowledge-points/deploy/backup-database.sh

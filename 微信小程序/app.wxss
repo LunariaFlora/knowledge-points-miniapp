@@ -1,0 +1,111 @@
+page {
+  min-height: 100%;
+  color: #123b35;
+  background: #f1f7f5;
+  font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei UI", sans-serif;
+}
+
+button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  line-height: 1.4;
+  background: transparent;
+  text-align: left;
+}
+
+button::after { border: 0; }
+
+button { min-height: 84rpx; }
+
+/* One shared close control: a 44px touch target with a smaller centered visual. */
+.modal-close {
+  position: absolute;
+  right: 14rpx;
+  top: 14rpx;
+  z-index: 4;
+  width: 88rpx !important;
+  height: 88rpx !important;
+  min-width: 88rpx !important;
+  max-width: 88rpx;
+  min-height: 88rpx;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  font-size: 0;
+  line-height: 1;
+}
+
+.modal-close-visual {
+  position: relative;
+  width: 64rpx;
+  height: 64rpx;
+  box-sizing: border-box;
+  pointer-events: none;
+  background: rgba(248, 251, 250, .98);
+  border: 2rpx solid #d7e4df;
+  border-radius: 50%;
+  box-shadow: 0 6rpx 18rpx rgba(18, 80, 63, .10);
+  transition: transform .16s ease, background-color .16s ease;
+}
+
+.modal-close-visual::before,
+.modal-close-visual::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 28rpx;
+  height: 4rpx;
+  background: #40544e;
+  border-radius: 2rpx;
+}
+
+.modal-close-visual::before { transform: translate(-50%, -50%) rotate(45deg); }
+.modal-close-visual::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.modal-close-pressed .modal-close-visual { background: #e6f2ee; transform: scale(.92); }
+
+input,
+textarea,
+picker { font-size:var(--reading-32-44,44rpx); }
+
+.page-loading,
+.page-error,
+.empty-state {
+  min-height: 360rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48rpx;
+  color: #52645f;
+  font-size:var(--reading-33-44,44rpx);
+  text-align: center;
+}
+
+.safe-tip {
+  margin: 28rpx;
+  padding: 22rpx 27rpx;
+  color: #52645f;
+  background: linear-gradient(135deg, #e7faf4, #f4fcf9);
+  border-left: 6rpx solid #15b98f;
+  border-radius: 16rpx;
+  box-shadow: 0 8rpx 24rpx rgba(15, 130, 105, .06);
+  font-size:var(--reading-25-42,42rpx);
+  line-height: 1.65;
+}
+
+/* Larger reading size with flexible rows instead of clipping. */
+page{font-size:var(--reading-28-44,44rpx);line-height:1.55}
+button{min-height:92rpx;box-sizing:border-box;white-space:normal;overflow-wrap:break-word}
+input,textarea{font-size:var(--reading-32-44,44rpx);box-sizing:border-box}
+.watch-limit-message{margin:24rpx;padding:24rpx;color:#7b3e16;background:#fff3df;border-radius:18rpx}
+
+.reading-root{font-size:var(--reading-28-44,44rpx);min-height:100vh}
+
+.coin-wallet{margin:20rpx 28rpx;padding:24rpx;border:2rpx solid #9bc8c4;border-radius:20rpx;background:#f5faf7;color:#214c43;font-size:var(--reading-30-44,44rpx);line-height:1.5;overflow-wrap:anywhere}

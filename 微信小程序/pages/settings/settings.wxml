@@ -1,0 +1,33 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view wx:if="{{sessionEnded}}" class="session-ended"><view class="ended-mark"><view></view></view><text class="ended-title">已退出当前账号</text><text class="ended-copy">请关闭小程序；下次进入时会重新使用微信登录。</text></view>
+<view wx:else class="settings-page">
+  <view class="settings-intro"><text class="intro-kicker">个人资料</text><text class="intro-title">账号设置</text><text class="intro-copy">管理微信资料、系统权限与账号状态</text></view>
+  <view class="settings-card">
+    <button class="reading-entry" bindtap="openReadingMode" hover-class="setting-row-pressed"><text class="reading-entry-title">阅读模式</text><view class="reading-entry-state"><text>{{readingMode === 'care' ? '关怀模式' : '标准版'}}</text><text class="row-arrow">›</text></view></button>
+  </view>
+  <view wx:if="{{loading}}" class="page-loading">正在加载设置…</view>
+  <block wx:else>
+    <view class="settings-card identity-card">
+      <view class="card-heading"><text>头像与昵称</text><text>修改后同步到会员档案</text></view>
+      <button class="avatar-editor" open-type="chooseAvatar" bindchooseavatar="chooseAvatar" disabled="{{profileSubmitting}}" hover-class="setting-row-pressed"><image wx:if="{{draftAvatarPath || avatarUrl}}" src="{{draftAvatarPath || avatarUrl}}" mode="aspectFill"/><view wx:else class="avatar-placeholder">氧</view><view class="row-copy"><text>更换头像</text><text>使用微信头像或重新选择</text></view><text class="row-arrow">›</text></button>
+      <label class="nickname-field"><text>昵称</text><input type="nickname" maxlength="50" value="{{draftName}}" placeholder="填写昵称" bindinput="nicknameInput" bindblur="nicknameInput" disabled="{{profileSubmitting}}"/></label>
+      <button class="save-identity" loading="{{profileSubmitting}}" disabled="{{profileSubmitting}}" bindtap="saveIdentity">保存修改</button>
+    </view>
+
+    <view class="settings-card permission-card">
+      <view class="card-heading"><text>授权与权限</text></view>
+      <button class="setting-row" open-type="getPhoneNumber" bindgetphonenumber="authorizePhone" loading="{{phoneSubmitting}}" disabled="{{phoneSubmitting}}" hover-class="setting-row-pressed"><view class="row-icon phone-icon"><view class="phone-shape"></view></view><view class="row-copy"><text>手机号</text><text>{{mobileLabel}}</text></view><text class="row-action">{{mobileLabel === '未授权' ? '立即授权' : '更新'}}</text></button>
+      <button class="setting-row" bindtap="openAuthorizationSettings" hover-class="setting-row-pressed"><view class="row-icon permission-icon"><view class="permission-shield"></view><view class="permission-dot"></view></view><view class="row-copy"><text>系统授权设置</text><text>管理相册、定位等微信权限</text></view><text class="row-arrow">›</text></button>
+    </view>
+
+    <view class="settings-card account-card">
+      <view class="card-heading"><text>账号</text></view>
+      <button class="setting-row" bindtap="openStaff" hover-class="setting-row-pressed"><view class="row-icon"><image class="staff-entry-icon" wx:if="{{scanArtworkUrl}}" src="{{scanArtworkUrl}}" binderror="scanArtworkError" mode="aspectFit"/></view><view class="row-copy"><text>工作人员入口</text><text>门店接待与领取核销</text></view><text class="row-arrow">›</text></button>
+      <button wx:if="{{staffLoggedIn}}" class="setting-row" bindtap="logoutStaff" disabled="{{staffEnding}}" hover-class="setting-row-pressed"><view class="row-icon logout-icon"><view class="logout-shape"></view></view><view class="row-copy"><text>退出工作人员账号</text></view><text class="row-arrow">›</text></button>
+      <button class="setting-row" bindtap="logout" disabled="{{sessionEnding}}" hover-class="setting-row-pressed"><view class="row-icon logout-icon"><view class="logout-shape"></view></view><view class="row-copy"><text>退出账号</text><text>下次进入时重新微信登录</text></view><text class="row-arrow">›</text></button>
+      <button class="setting-row danger-row" bindtap="deactivate" disabled="{{sessionEnding}}" hover-class="setting-row-pressed"><view class="row-icon danger-icon"><view class="danger-shape"></view></view><view class="row-copy"><text>注销账号</text><text>清除个人资料并停用当前账号</text></view><text class="row-arrow">›</text></button>
+    </view>
+  </block>
+</view>
+
+</view>

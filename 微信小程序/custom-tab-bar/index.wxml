@@ -1,0 +1,10 @@
+<view wx:if="{{!hidden}}" class="tabbar" style="{{readingStyle}}">
+  <view class="tab-hit-grid">
+    <view wx:for="{{tabs}}" wx:key="path" class="tab-hit-area {{selected === index ? 'selected' : ''}}" hover-class="tab-pressed" data-index="{{index}}" data-path="{{item.path}}" bindtap="switchTab" aria-label="{{item.label}}">
+      <view class="tab-visual">
+        <image class="tab-item-icon" src="{{item.iconImage}}" mode="aspectFit" />
+        <text class="tab-item-label">{{item.label}}</text>
+      </view>
+    </view>
+  </view>
+</view>

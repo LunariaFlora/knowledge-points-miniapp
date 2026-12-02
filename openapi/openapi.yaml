@@ -1,0 +1,1655 @@
+openapi: 3.0.3
+info:
+  title: 氢氧知识积分到店领取系统 API
+  version: 0.2.0
+  description: 第一版小程序与运营后台接口契约，不包含支付、邮寄和物流。
+servers:
+  - url: /api/v1
+tags:
+  - name: Auth
+  - name: Videos
+  - name: Watch
+  - name: Points
+  - name: Gifts
+  - name: Stores
+  - name: Pickups
+  - name: Invitations
+  - name: Posters
+  - name: Staff
+  - name: Admin
+
+paths:
+  /admin/gifts/order:
+    servers: [{url: /api}]
+    get:
+      operationId: adminGetGiftOrder
+      tags: [Admin]
+      summary: 读取所有未删除礼品的全局展示顺序（仅管理员）
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: 礼品按 sort_order、id 排序，items 中每个礼品仅一次
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        status: {type: string, enum: [ACTIVE, INACTIVE]}
+        '401': {description: 未登录}
+        '403': {description: 非管理员}
+    patch:
+      operationId: adminSaveGiftOrder
+      tags: [Admin]
+      summary: 保存礼品全局顺序，不更改库存或兑换条件
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids, previousIds]
+              properties:
+                ids: {type: array, uniqueItems: true, items: {type: integer, minimum: 1}}
+                previousIds: {type: array, uniqueItems: true, items: {type: integer, minimum: 1}}
+      responses:
+        '200': {description: 返回保存后的 items，记录排序操作日志}
+        '400': {description: 顺序格式错误或重复 ID}
+        '401': {description: 未登录}
+        '403': {description: 非管理员}
+        '409': {description: 礼品集合或顺序已变化，拒绝整个保存请求}
+  /admin/videos/{videoId}/quiz:
+    servers: [{url: /api}]
+    parameters:
+      - {name: videoId, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Admin]
+      operationId: adminGetVideoQuiz
+      parameters:
+        - {name: videoId, in: path, required: true, schema: {type: integer}}
+      summary: 管理员读取视频题目和标准答案
+      responses:
+        '200': {description: 返回 videoId、title、revision、unlockPercent、questions（含 answers）；未设题 revision 为 0}
+        '403': {description: 仅管理员有权读取标准答案}
+    put:
+      tags: [Admin]
+      operationId: adminSaveVideoQuiz
+      parameters:
+        - {name: videoId, in: path, required: true, schema: {type: integer}}
+      summary: 保存视频题目，校验版本防止覆盖
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, unlockPercent, questions]
+              properties:
+                revision: {type: integer, minimum: 0}
+                unlockPercent: {type: integer, minimum: 1, maximum: 100, default: 80}
+                questions:
+                  type: array
+                  maxItems: 30
+                  items:
+                    type: object
+                    required: [id, type, prompt, answers]
+                    properties:
+                      id: {type: string, maxLength: 64}
+                      type: {type: string, enum: [single, multiple, text]}
+                      prompt: {type: string, maxLength: 2000}
+                      options: {type: array, maxItems: 10, items: {type: object, properties: {id: {type: string}, text: {type: string, maxLength: 500}}}}
+                      answers: {type: array, minItems: 1, maxItems: 20, items: {type: string, maxLength: 500}}
+                      caseSensitive: {type: boolean, default: false}
+      responses:
+        '200': {description: 返回保存后的配置，新版本加一}
+        '400': {description: 题型、题干、选项或答案不合法}
+        '409': {description: QUIZ_VERSION_CONFLICT，请重新加载当前版本}
+  /videos/{videoId}/quiz:
+    servers: [{url: /api}]
+    parameters:
+      - {name: videoId, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Videos]
+      operationId: getVideoQuiz
+      parameters:
+        - {name: videoId, in: path, required: true, schema: {type: integer}}
+      summary: 读取本人答题资格与题目，永不返回正确答案
+      responses:
+        '200': {description: 返回 revision、configured、unlockPercent、requiredSeconds、validSeconds、unlocked、passed、rewardProgress；未达到有效学习比例时 questions 为空}
+        '401': {description: 需要有效微信会话，不要求手机号授权才能学习}
+        '404': {description: 视频不存在或已下架}
+    post:
+      tags: [Videos]
+      operationId: submitVideoQuiz
+      parameters:
+        - {name: videoId, in: path, required: true, schema: {type: integer}}
+      summary: 提交全部答案并领取待领积分
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [revision, requestId, answers]
+              properties:
+                revision: {type: integer, minimum: 1}
+                requestId: {type: string, minLength: 1, maxLength: 100}
+                answers: {type: object, description: 按题目 ID 映射答案；选择题为选项 ID 数组，填空为字符串}
+      responses:
+        '200': {description: 返回 correct、passed、awardedPoints、balance 和最新 rewardProgress；答错不发分，同请求号重试返回原结果，换请求号也不重复奖励}
+        '409': {description: 未配置题目、未达有效学习比例、未开放或题目版本冲突}
+        '429': {description: 每个用户每个视频每分钟最多提交10次}
+  /auth/wechat-login:
+    post:
+      tags: [Auth]
+      operationId: wechatLogin
+      summary: 微信登录并可在首次登录时绑定邀请人
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, minLength: 1 }
+                inviteCode: { type: string, nullable: true }
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LoginResult' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /account/deactivate:
+    post:
+      tags: [Auth]
+      operationId: deactivateCurrentAccount
+      summary: 注销当前账号并清除可识别个人信息
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirm]
+              properties:
+                confirm: { type: boolean, enum: [true] }
+      responses:
+        '200':
+          description: 注销完成
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { type: boolean }
+        '409':
+          description: 仍有未完成的领取申请
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /profile:
+    patch:
+      tags: [Auth]
+      operationId: updateCurrentUserProfile
+      summary: 保存用户主动填写的昵称或已上传头像地址
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 1, maxLength: 50 }
+                avatarUrl: { type: string, format: uri }
+      responses:
+        '200': { description: 资料已同步到会员档案 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /profile/avatar:
+    post:
+      tags: [Auth]
+      operationId: uploadCurrentUserAvatar
+      summary: 上传用户通过 chooseAvatar 主动选择的头像
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dataUrl]
+              properties:
+                dataUrl:
+                  type: string
+                  description: PNG、JPEG 或 WebP 的 Base64 data URL，解码后不超过 2MB
+      responses:
+        '201': { description: 头像已保存并同步到会员档案 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /profile/phone:
+    post:
+      tags: [Auth]
+      operationId: updateCurrentUserPhone
+      summary: 用 getPhoneNumber 一次性 code 换取并同步微信手机号
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code: { type: string, minLength: 1 }
+      responses:
+        '200': { description: 手机号已同步到会员档案 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /video-categories:
+    get:
+      tags: [Videos]
+      operationId: listVideoCategories
+      summary: 查询可用视频分类
+      security: []
+      responses:
+        '200':
+          description: 分类列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/IdName' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /videos:
+    get:
+      tags: [Videos]
+      operationId: listVideos
+      summary: 查询已上架视频
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - name: categoryId
+          in: query
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: 视频分页列表
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoPage'
+        default: { $ref: '#/components/responses/Error' }
+
+  /videos/{videoId}:
+    get:
+      tags: [Videos]
+      operationId: getVideo
+      summary: 查询视频详情和计分说明
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/VideoId' }
+      responses:
+        '200':
+          description: 视频详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Video' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /watch-sessions:
+    post:
+      tags: [Watch]
+      operationId: createWatchSession
+      summary: 创建观看会话
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [videoId]
+              properties:
+                videoId: { type: integer, format: int64 }
+      responses:
+        '201':
+          description: 会话已创建
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WatchSession' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /watch-sessions/{sessionToken}/heartbeats:
+    post:
+      tags: [Watch]
+      operationId: submitWatchHeartbeat
+      summary: 提交播放心跳并由服务器结算有效时间
+      parameters:
+        - { $ref: '#/components/parameters/SessionToken' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WatchHeartbeatRequest' }
+      responses:
+        '200':
+          description: 心跳处理结果
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WatchHeartbeatResult' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /watch-sessions/{sessionToken}/close:
+    post:
+      tags: [Watch]
+      operationId: closeWatchSession
+      summary: 关闭观看会话
+      parameters:
+        - { $ref: '#/components/parameters/SessionToken' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [positionSeconds]
+              properties:
+                positionSeconds: { type: number, format: double, minimum: 0 }
+      responses:
+        '200':
+          description: 会话摘要
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WatchSessionSummary' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /me/points:
+    get:
+      tags: [Points]
+      operationId: getMyPoints
+      summary: 查询当前积分余额
+      responses:
+        '200':
+          description: 积分余额
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PointBalance' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /me/point-transactions:
+    get:
+      tags: [Points]
+      operationId: listMyPointTransactions
+      summary: 查询本人的积分流水
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - name: type
+          in: query
+          schema: { $ref: '#/components/schemas/PointTransactionType' }
+      responses:
+        '200':
+          description: 积分流水分页
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PointTransactionPage' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /gifts:
+    get:
+      tags: [Gifts]
+      operationId: listGifts
+      summary: 查询可领取礼品
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - name: storeId
+          in: query
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: 礼品分页列表
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GiftPage' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /gifts/{giftId}:
+    get:
+      tags: [Gifts]
+      operationId: getGift
+      summary: 查询礼品和门店库存
+      security: []
+      parameters:
+        - { $ref: '#/components/parameters/GiftId' }
+        - name: storeId
+          in: query
+          schema: { type: integer, format: int64 }
+      responses:
+        '200':
+          description: 礼品详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Gift' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /stores:
+    get:
+      tags: [Stores]
+      operationId: listStores
+      summary: 查询营业门店
+      security: []
+      parameters:
+        - name: keyword
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: 门店列表
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Store' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /pickup-requests:
+    get:
+      tags: [Pickups]
+      operationId: listMyPickupRequests
+      summary: 查询本人的领取申请
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/PickupStatus' }
+      responses:
+        '200':
+          description: 领取申请分页
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PickupPage' }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Pickups]
+      operationId: createPickupRequest
+      summary: 扣积分并创建到店领取申请
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePickupRequest' }
+      responses:
+        '201':
+          description: 领取申请已创建
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PickupRequest' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /pickup-requests/{requestNo}:
+    get:
+      tags: [Pickups]
+      operationId: getMyPickupRequest
+      summary: 查询本人的领取详情和凭证
+      parameters:
+        - { $ref: '#/components/parameters/RequestNo' }
+      responses:
+        '200':
+          description: 领取申请详情
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PickupRequest' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /pickup-requests/{requestNo}/mini-code:
+    get:
+      tags: [Pickups]
+      operationId: getMyPickupMiniCode
+      summary: 生成本人领取申请的门店扫码核销小程序码
+      description: 服务端按申请和凭证生成专属小程序码；用户本人可查看，工作人员扫码后由服务端校验门店、状态和凭证。
+      parameters:
+        - { $ref: '#/components/parameters/RequestNo' }
+      responses:
+        '200': { description: 核销小程序码图片数据 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /pickup-requests/{requestNo}/cancel:
+    post:
+      tags: [Pickups]
+      operationId: cancelMyPickupRequest
+      summary: 取消申请并退回积分和库存
+      parameters:
+        - { $ref: '#/components/parameters/RequestNo' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 255 }
+      responses:
+        '200':
+          description: 已取消
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PickupRequest' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /me/invitation:
+    get:
+      tags: [Invitations]
+      operationId: getMyInvitationInfo
+      summary: 查询邀请代码和当前奖励规则
+      responses:
+        '200':
+          description: 邀请信息
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationInfo' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /me/invitations:
+    get:
+      tags: [Invitations]
+      operationId: listMyInvitations
+      summary: 查询邀请记录
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/PageSize' }
+      responses:
+        '200':
+          description: 邀请记录分页
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitationPage' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /invitations/bind:
+    post:
+      tags: [Invitations]
+      operationId: bindInvitation
+      summary: 手动绑定邀请码并在首次绑定成功时发放双方奖励
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inviteCode]
+              properties:
+                inviteCode: { type: string, minLength: 8, maxLength: 8 }
+      responses:
+        '200': { description: 邀请关系已绑定并返回奖励结果 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /invitations/mini-code:
+    get:
+      tags: [Invitations]
+      operationId: getMyInvitationMiniCode
+      summary: 生成当前用户专属小程序码
+      responses:
+        '200': { description: 小程序码图片数据 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /invitations/poster:
+    get:
+      tags: [Invitations, Posters]
+      operationId: generateMyInvitationPoster
+      summary: 在服务端生成保持原图比例的完整邀请海报
+      parameters:
+        - name: templateId
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1 }
+      responses:
+        '200':
+          description: 已嵌入当前用户专属小程序码的完整 JPEG 海报
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [inviteCode, templateId, width, height, mimeType, imageData]
+                properties:
+                  inviteCode: { type: string }
+                  templateId: { type: integer }
+                  width: { type: integer }
+                  height: { type: integer }
+                  mimeType: { type: string, enum: [image/jpeg] }
+                  imageData: { type: string, description: data URI 格式的完整海报 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /posters/templates:
+    get:
+      tags: [Posters]
+      operationId: listActivePosterTemplates
+      summary: 查询启用的邀请海报模板及小程序码位置约束
+      security: []
+      responses:
+        '200':
+          description: 海报模板列表
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/PosterTemplate' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /staff/auth/login:
+    post:
+      tags: [Staff]
+      operationId: staffLogin
+      summary: 后台员工登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: { type: string }
+                password: { type: string, format: password }
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StaffLoginResult' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/videos:
+    get:
+      tags: [Admin]
+      operationId: adminListVideos
+      summary: 管理员查询视频
+      responses:
+        '200': { description: 视频列表 }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Admin]
+      operationId: adminCreateVideo
+      summary: 管理员创建视频
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminVideoInput' }
+      responses:
+        '201':
+          description: 已创建
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminMutationResult' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/videos/{videoId}:
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateVideo
+      summary: 管理员修改或上下架视频
+      parameters:
+        - { $ref: '#/components/parameters/VideoId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminVideoInput' }
+      responses:
+        '200':
+          description: 已更新
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminMutationResult' }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/video-categories:
+    get:
+      tags: [Admin]
+      operationId: adminListVideoCategories
+      summary: 管理员查询全部视频分类
+      responses:
+        '200': { description: 分类列表 }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Admin]
+      operationId: adminCreateVideoCategory
+      summary: 管理员创建视频分类
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCategoryInput' }
+      responses:
+        '201': { description: 已创建 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/video-categories/{categoryId}:
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateVideoCategory
+      summary: 管理员修改、排序或停用视频分类
+      parameters:
+        - name: categoryId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminCategoryInput' }
+      responses:
+        '200': { description: 已更新 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/gifts:
+    get:
+      tags: [Admin]
+      operationId: adminListGifts
+      summary: 管理员查询礼品
+      responses:
+        '200': { description: 礼品列表 }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Admin]
+      operationId: adminCreateGift
+      summary: 管理员创建礼品
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminGiftInput' }
+      responses:
+        '201': { description: 已创建 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/gifts/{giftId}:
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateGift
+      summary: 管理员修改或上下架礼品
+      parameters:
+        - { $ref: '#/components/parameters/GiftId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminGiftInput' }
+      responses:
+        '200': { description: 已更新 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/stores:
+    get:
+      tags: [Admin]
+      operationId: adminListStores
+      summary: 管理员查询门店
+      responses:
+        '200': { description: 门店列表 }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Admin]
+      operationId: adminCreateStore
+      summary: 管理员创建门店
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminStoreInput' }
+      responses:
+        '201': { description: 已创建 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/stores/{storeId}:
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateStore
+      summary: 管理员修改门店
+      parameters:
+        - { $ref: '#/components/parameters/StoreId' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminStoreInput' }
+      responses:
+        '200': { description: 已更新 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/stores/{storeId}/gift-inventory/{giftId}:
+    put:
+      tags: [Admin]
+      operationId: adminSetGiftInventory
+      summary: 管理员设置或增减门店礼品库存
+      parameters:
+        - { $ref: '#/components/parameters/StoreId' }
+        - { $ref: '#/components/parameters/GiftId' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                availableQuantity: { type: integer, minimum: 0 }
+                adjustment: { type: integer, description: 正数入库，负数减少；与 availableQuantity 二选一 }
+              oneOf:
+                - required: [availableQuantity]
+                - required: [adjustment]
+      responses:
+        '200': { description: 库存已更新 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /staff/pickup-requests:
+    get:
+      tags: [Staff]
+      operationId: staffListPickupRequests
+      summary: 查询权限范围内的领取申请
+      responses:
+        '200': { description: 领取申请列表 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /staff/pickup-requests/{requestNo}/contacted:
+    post:
+      tags: [Staff]
+      operationId: staffMarkPickupContacted
+      summary: 标记已经联系用户
+      parameters:
+        - { $ref: '#/components/parameters/RequestNo' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                remark: { type: string, maxLength: 255 }
+      responses:
+        '200': { description: 状态已更新 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /staff/pickup-requests/{requestNo}/verify:
+    post:
+      tags: [Staff]
+      operationId: staffVerifyPickup
+      summary: 核验凭证并完成到店领取
+      parameters:
+        - { $ref: '#/components/parameters/RequestNo' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [voucherCode]
+              properties:
+                voucherCode: { type: string }
+      responses:
+        '200': { description: 核销成功 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /staff/pickup-requests/{requestNo}/reject:
+    post:
+      tags: [Staff]
+      operationId: staffRejectPickup
+      summary: 拒绝申请并退积分退库存
+      parameters:
+        - { $ref: '#/components/parameters/RequestNo' }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 1, maxLength: 255 }
+      responses:
+        '200': { description: 已拒绝 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /staff/store-leads:
+    get:
+      tags: [Staff]
+      operationId: staffListStoreLeads
+      summary: 查询权限范围内的门店线索
+      responses:
+        '200': { description: 线索列表 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /staff/store-leads/{leadId}:
+    patch:
+      tags: [Staff]
+      operationId: staffUpdateStoreLead
+      summary: 更新联系结果和跟进备注
+      parameters:
+        - name: leadId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StoreLeadUpdate' }
+      responses:
+        '200': { description: 线索已更新 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/users:
+    get:
+      tags: [Admin]
+      operationId: adminListUsers
+      summary: 管理员查询用户
+      responses:
+        '200': { description: 用户列表 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/users/{userId}:
+    get:
+      tags: [Admin]
+      operationId: adminGetUserProfile
+      summary: 管理员查询会员档案、观看、积分和领取明细
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: 会员完整档案 }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateUserProfile
+      summary: 管理员修改会员资料、标签、备注和状态
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, status]
+              properties:
+                name: { type: string, maxLength: 50 }
+                mobile: { type: string, maxLength: 20 }
+                tags: { type: string, maxLength: 200 }
+                notes: { type: string, maxLength: 1000 }
+                status: { type: string, enum: [ACTIVE, DISABLED] }
+      responses:
+        '200': { description: 会员资料已更新 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/watch-details:
+    get:
+      tags: [Admin]
+      operationId: adminListWatchDetails
+      summary: 管理员分页查询会员观看汇总或指定会员的视频明细
+      parameters:
+        - name: mode
+          in: query
+          schema: { type: string, enum: [users, details], default: users }
+        - name: q
+          in: query
+          description: 汇总模式下按姓名、手机号或邀请码搜索
+          schema: { type: string }
+        - name: sort
+          in: query
+          schema: { type: string, enum: [recent, duration_desc], default: recent }
+        - name: userId
+          in: query
+          description: 明细模式必填
+          schema: { type: integer, format: int64 }
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1, default: 1 }
+        - name: pageSize
+          in: query
+          schema: { type: integer, minimum: 10, maximum: 100, default: 20 }
+      responses:
+        '200': { description: 全局观看统计、分页会员汇总或指定会员的视频明细 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/uploads/images:
+    post:
+      tags: [Admin]
+      operationId: adminUploadGiftImage
+      summary: 管理员上传礼品图片
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [dataUrl]
+              properties:
+                dataUrl: { type: string, description: 不超过3MB的 PNG、JPG 或 WebP Data URL }
+      responses:
+        '201': { description: 图片已上传并返回访问地址 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/uploads/videos:
+    post:
+      tags: [Admin]
+      operationId: adminUploadVideoFile
+      summary: 管理员将 MP4 或 WebM 视频流式上传到服务器
+      parameters:
+        - name: filename
+          in: query
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          video/mp4:
+            schema: { type: string, format: binary }
+          video/webm:
+            schema: { type: string, format: binary }
+      responses:
+        '201': { description: 视频已保存并返回站内播放地址 }
+        '413': { description: 视频超过5GB }
+        '507': { description: 服务器存储空间不足 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/point-transactions:
+    get:
+      tags: [Admin]
+      operationId: adminListPointTransactions
+      summary: 管理员查询积分流水
+      responses:
+        '200': { description: 积分流水列表 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/users/{userId}/point-adjustments:
+    post:
+      tags: [Admin]
+      operationId: adminAdjustUserPoints
+      summary: 管理员人工调整积分并记录原因
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, reason]
+              properties:
+                amount: { type: integer, format: int64, not: { enum: [0] } }
+                reason: { type: string, minLength: 1, maxLength: 255 }
+      responses:
+        '200': { description: 积分已调整 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/system-configs:
+    get:
+      tags: [Admin]
+      operationId: adminListSystemConfigs
+      summary: 查询系统配置
+      responses:
+        '200': { description: 配置列表 }
+        default: { $ref: '#/components/responses/Error' }
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateSystemConfigs
+      summary: 修改系统配置并记录日志
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200': { description: 配置已更新 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/dashboard:
+    get:
+      tags: [Admin]
+      operationId: adminGetDashboard
+      summary: 查询核心业务统计
+      responses:
+        '200': { description: 统计摘要 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/operation-logs:
+    get:
+      tags: [Admin]
+      operationId: adminListOperationLogs
+      summary: 查询后台操作日志
+      responses:
+        '200': { description: 操作日志列表 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/invitations:
+    get:
+      tags: [Admin]
+      operationId: adminListInvitations
+      summary: 管理员查询邀请绑定和奖励状态
+      responses:
+        '200': { description: 邀请记录列表 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/poster-templates:
+    get:
+      tags: [Admin]
+      operationId: adminListPosterTemplates
+      summary: 管理员查询全部海报模板
+      responses:
+        '200': { description: 海报模板列表 }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Admin]
+      operationId: adminCreatePosterTemplate
+      summary: 管理员新增海报模板并设置小程序码位置
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminPosterTemplateInput' }
+      responses:
+        '201': { description: 海报模板已加入图库 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/poster-templates/{templateId}:
+    patch:
+      tags: [Admin]
+      operationId: adminUpdatePosterTemplate
+      summary: 管理员修改海报模板、位置或状态
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminPosterTemplateInput' }
+      responses:
+        '200': { description: 海报模板已更新 }
+        default: { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Admin]
+      operationId: adminRemovePosterTemplate
+      summary: 管理员从可用图库移除海报模板但保留素材文件
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      responses:
+        '200': { description: 海报模板已移除 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/staff:
+    get:
+      tags: [Admin]
+      operationId: adminListStaff
+      summary: 管理员查询后台员工
+      responses:
+        '200': { description: 员工列表 }
+        default: { $ref: '#/components/responses/Error' }
+    post:
+      tags: [Admin]
+      operationId: adminCreateStaff
+      summary: 管理员创建门店核销员
+      parameters:
+        - { $ref: '#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminStaffCreateInput' }
+      responses:
+        '201': { description: 员工已创建 }
+        default: { $ref: '#/components/responses/Error' }
+
+  /admin/staff/{staffId}:
+    patch:
+      tags: [Admin]
+      operationId: adminUpdateStaff
+      summary: 管理员启用或停用核销员账号
+      parameters:
+        - name: staffId
+          in: path
+          required: true
+          schema: { type: integer, format: int64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminStaffStatusInput' }
+      responses:
+        '200': { description: 员工已更新 }
+        default: { $ref: '#/components/responses/Error' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 8, maxLength: 100 }
+    VideoId:
+      name: videoId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    GiftId:
+      name: giftId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    StoreId:
+      name: storeId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    RequestNo:
+      name: requestNo
+      in: path
+      required: true
+      schema: { type: string }
+    SessionToken:
+      name: sessionToken
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    Error:
+      description: 业务或系统错误
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [code, message, requestId]
+      properties:
+        code: { type: string }
+        message: { type: string }
+        requestId: { type: string }
+        details: { type: object, additionalProperties: true }
+    IdName:
+      type: object
+      required: [id, name]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+    LoginResult:
+      type: object
+      required: [accessToken, expiresIn, isNewUser, user]
+      properties:
+        accessToken: { type: string }
+        expiresIn: { type: integer, example: 7200 }
+        isNewUser: { type: boolean }
+        invitationBound: { type: boolean }
+        user: { $ref: '#/components/schemas/UserSummary' }
+    UserSummary:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: integer, format: int64 }
+        nickname: { type: string, nullable: true }
+        avatarUrl: { type: string, nullable: true }
+        status: { type: string, enum: [ACTIVE, DISABLED, CANCELLED] }
+    Video:
+      type: object
+      required: [id, title, coverUrl, videoUrl, durationSeconds, rewardIntervalSeconds, rewardPoints]
+      properties:
+        id: { type: integer, format: int64 }
+        category: { $ref: '#/components/schemas/IdName' }
+        title: { type: string }
+        summary: { type: string, nullable: true }
+        coverUrl: { type: string, format: uri }
+        videoUrl: { type: string, format: uri }
+        durationSeconds: { type: integer }
+        rewardIntervalSeconds: { type: integer, example: 30 }
+        rewardPoints: { type: integer, example: 1 }
+    VideoPage:
+      allOf:
+        - { $ref: '#/components/schemas/PageMeta' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Video' }
+    WatchSession:
+      type: object
+      required: [sessionToken, heartbeatIntervalSeconds, startedAt]
+      properties:
+        sessionToken: { type: string, format: uuid }
+        heartbeatIntervalSeconds: { type: integer, example: 5 }
+        startedAt: { type: string, format: date-time }
+    WatchHeartbeatRequest:
+      type: object
+      required: [positionSeconds, playing, playbackRate, pageVisible, clientTime]
+      properties:
+        positionSeconds: { type: number, format: double, minimum: 0 }
+        playing: { type: boolean }
+        playbackRate: { type: number, format: double, example: 1 }
+        pageVisible: { type: boolean }
+        clientTime: { type: string, format: date-time }
+    WatchHeartbeatResult:
+      type: object
+      required: [acceptedSeconds, totalValidSeconds, awardedPoints, pointBalance]
+      properties:
+        acceptedSeconds: { type: integer, enum: [0, 5] }
+        totalValidSeconds: { type: integer }
+        awardedPoints: { type: integer }
+        pointBalance: { type: integer, format: int64 }
+        rejectionCode: { type: string, nullable: true }
+    WatchSessionSummary:
+      type: object
+      required: [totalValidSeconds, totalAwardedPoints, status]
+      properties:
+        totalValidSeconds: { type: integer }
+        totalAwardedPoints: { type: integer }
+        status: { type: string, enum: [CLOSED, ABNORMAL] }
+    PointBalance:
+      type: object
+      required: [balance]
+      properties:
+        balance: { type: integer, format: int64 }
+    PointTransactionType:
+      type: string
+      enum: [VIDEO_REWARD, INVITE_REWARD, PICKUP_DEBIT, PICKUP_REFUND, MANUAL_ADJUST]
+    PointTransaction:
+      type: object
+      required: [id, amount, balanceAfter, type, description, createdAt]
+      properties:
+        id: { type: integer, format: int64 }
+        amount: { type: integer, format: int64 }
+        balanceAfter: { type: integer, format: int64 }
+        type: { $ref: '#/components/schemas/PointTransactionType' }
+        description: { type: string }
+        createdAt: { type: string, format: date-time }
+    PointTransactionPage:
+      allOf:
+        - { $ref: '#/components/schemas/PageMeta' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/PointTransaction' }
+    Gift:
+      type: object
+      required: [id, name, imageUrl, pointsCost]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        imageUrl: { type: string, format: uri }
+        pointsCost: { type: integer, format: int64 }
+        perUserLimit: { type: integer, nullable: true }
+        storeInventories:
+          type: array
+          items:
+            type: object
+            properties:
+              storeId: { type: integer, format: int64 }
+              available: { type: integer }
+    GiftPage:
+      allOf:
+        - { $ref: '#/components/schemas/PageMeta' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/Gift' }
+    Store:
+      type: object
+      required: [id, name, address, contactPhone, businessHours]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string }
+        address: { type: string }
+        contactPhone: { type: string }
+        businessHours: { type: string }
+        latitude: { type: number, minimum: -90, maximum: 90, nullable: true, description: 服务端地址解析后的内部导航缓存 }
+        longitude: { type: number, minimum: -180, maximum: 180, nullable: true, description: 服务端地址解析后的内部导航缓存 }
+    CreatePickupRequest:
+      type: object
+      required: [giftId, storeId, contactName, contactMobile, privacyConsent]
+      properties:
+        giftId: { type: integer, format: int64 }
+        storeId: { type: integer, format: int64 }
+        contactName: { type: string, maxLength: 100 }
+        contactMobile: { type: string, minLength: 6, maxLength: 32 }
+        privacyConsent: { type: boolean, enum: [true] }
+    PickupStatus:
+      type: string
+      enum: [WAIT_CONTACT, WAIT_ARRIVAL, PICKED_UP, CANCELLED, REJECTED, EXPIRED]
+    PickupRequest:
+      type: object
+      required: [requestNo, gift, store, pointsCost, voucherCode, status, expiresAt, createdAt]
+      properties:
+        requestNo: { type: string }
+        gift: { $ref: '#/components/schemas/Gift' }
+        store: { $ref: '#/components/schemas/Store' }
+        pointsCost: { type: integer, format: int64 }
+        voucherCode: { type: string }
+        status: { $ref: '#/components/schemas/PickupStatus' }
+        expiresAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+        timeline:
+          type: array
+          items:
+            type: object
+            properties:
+              status: { $ref: '#/components/schemas/PickupStatus' }
+              at: { type: string, format: date-time }
+              remark: { type: string, nullable: true }
+    PickupPage:
+      allOf:
+        - { $ref: '#/components/schemas/PageMeta' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/PickupRequest' }
+    InvitationInfo:
+      type: object
+      required: [inviteCode, inviterRewardPoints, inviteeRewardPoints, qualification]
+      properties:
+        inviteCode: { type: string }
+        inviterRewardPoints: { type: integer, example: 50 }
+        inviteeRewardPoints: { type: integer, example: 10 }
+        qualification: { type: string, example: 受邀人首次绑定成功后立即发放双方奖励 }
+    InvitationRecord:
+      type: object
+      required: [inviteeNickname, status, createdAt]
+      properties:
+        inviteeNickname: { type: string }
+        status: { type: string, enum: [BOUND, QUALIFIED, REWARDED, INVALID] }
+        createdAt: { type: string, format: date-time }
+        rewardedAt: { type: string, format: date-time, nullable: true }
+    InvitationPage:
+      allOf:
+        - { $ref: '#/components/schemas/PageMeta' }
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { $ref: '#/components/schemas/InvitationRecord' }
+    PosterTemplate:
+      type: object
+      required: [id, name, imageUrl, width, height, qrX, qrY, qrSize, codeColor]
+      properties:
+        id: { type: integer, format: int64 }
+        name: { type: string, maxLength: 100 }
+        imageUrl: { type: string, format: uri }
+        width: { type: integer, minimum: 100 }
+        height: { type: integer, minimum: 100 }
+        qrX: { type: number, minimum: 0, maximum: 1 }
+        qrY: { type: number, minimum: 0, maximum: 1 }
+        qrSize: { type: number, minimum: 0, exclusiveMinimum: true, maximum: 1 }
+        codeColor: { type: string, pattern: '^#[0-9A-Fa-f]{6}$' }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        sortOrder: { type: integer }
+        sourceNote: { type: string, maxLength: 255 }
+    AdminPosterTemplateInput:
+      allOf:
+        - { $ref: '#/components/schemas/PosterTemplate' }
+        - type: object
+          required: [name, imageUrl, width, height, qrX, qrY, qrSize, codeColor, status]
+          properties:
+            id: { type: integer, format: int64, readOnly: true }
+    StaffLoginResult:
+      type: object
+      required: [accessToken, expiresIn, role, displayName]
+      properties:
+        accessToken: { type: string }
+        expiresIn: { type: integer }
+        role: { type: string, enum: [ADMIN, STORE_VERIFIER] }
+        storeId: { type: integer, format: int64, nullable: true }
+        displayName: { type: string }
+    PageMeta:
+      type: object
+      required: [page, pageSize, total]
+      properties:
+        page: { type: integer }
+        pageSize: { type: integer }
+        total: { type: integer, format: int64 }
+    AdminMutationResult:
+      type: object
+      required: [id, updatedAt]
+      properties:
+        id: { type: integer, format: int64 }
+        updatedAt: { type: string, format: date-time }
+    AdminCategoryInput:
+      type: object
+      required: [name, sortOrder, status]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        sortOrder: { type: integer }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+    AdminVideoInput:
+      type: object
+      required: [categoryId, title, coverUrl, videoUrl, durationSeconds, rewardIntervalSeconds, rewardPoints, status]
+      properties:
+        categoryId: { type: integer, format: int64 }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        summary: { type: string, maxLength: 1000 }
+        coverUrl: { type: string, format: uri }
+        videoUrl: { type: string, format: uri }
+        durationSeconds: { type: integer, minimum: 1 }
+        rewardIntervalSeconds: { type: integer, minimum: 30, multipleOf: 5 }
+        rewardPoints: { type: integer, minimum: 1 }
+        status: { type: string, enum: [DRAFT, PUBLISHED, OFFLINE] }
+    AdminGiftInput:
+      type: object
+      required: [name, imageUrl, pointsCost, status]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 120 }
+        description: { type: string }
+        imageUrl: { type: string, format: uri }
+        pointsCost: { type: integer, format: int64, minimum: 1 }
+        perUserLimit: { type: integer, minimum: 1, nullable: true }
+        status: { type: string, enum: [DRAFT, ACTIVE, INACTIVE] }
+    AdminStoreInput:
+      type: object
+      required: [name, address, contactPhone, status]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        address: { type: string, minLength: 1, maxLength: 255 }
+        contactPhone: { type: string, minLength: 6, maxLength: 32 }
+        businessHours: { type: string, maxLength: 100 }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+    StoreLeadUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [NEW, CONTACTED, ARRIVED, CLOSED] }
+        nextFollowUpAt: { type: string, format: date-time, nullable: true }
+        remark: { type: string, maxLength: 500 }
+    AdminStaffCreateInput:
+      type: object
+      required: [username, displayName, initialPassword, role]
+      properties:
+        username: { type: string, pattern: '^[a-z0-9_.-]{3,32}$' }
+        displayName: { type: string, minLength: 1, maxLength: 50 }
+        initialPassword: { type: string, format: password, minLength: 12, maxLength: 128 }
+        role: { type: string, enum: [ADMIN, STORE_VERIFIER] }
+        storeId: { type: integer, format: int64, nullable: true, description: 核销员必填，管理员为空 }
+        wechatOpenid: { type: string, maxLength: 100 }
+        wechatName: { type: string, maxLength: 50 }
+        wechatMobile: { type: string, maxLength: 30 }
+        wechatAvatarUrl: { type: string, format: uri, maxLength: 500 }
+    AdminStaffStatusInput:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        role: { type: string, enum: [ADMIN, STORE_VERIFIER] }
+        storeId: { type: integer, format: int64, nullable: true }
+        displayName: { type: string, minLength: 1, maxLength: 50 }
+        wechatOpenid: { type: string, maxLength: 100 }
+        wechatName: { type: string, maxLength: 50 }
+        wechatMobile: { type: string, maxLength: 30 }
+        wechatAvatarUrl: { type: string, format: uri, maxLength: 500 }
+
+security:
+  - bearerAuth: []

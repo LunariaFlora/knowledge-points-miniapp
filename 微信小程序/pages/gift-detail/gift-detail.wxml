@@ -1,0 +1,54 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="gift-detail-page">
+  <view wx:if="{{loading}}" class="page-loading">正在加载礼品…</view>
+  <view wx:elif="{{errorMessage}}" class="page-error">{{errorMessage}}</view>
+  <block wx:elif="{{gift}}">
+    <view class="gallery-wrap">
+      <swiper class="gift-gallery" current="{{currentImageIndex}}" circular="{{gift.displayImages.length > 1}}" indicator-dots="{{gift.displayImages.length > 1}}" bindchange="imageChange">
+        <swiper-item wx:for="{{gift.displayImages}}" wx:key="*this"><image class="gallery-image" src="{{item}}" mode="aspectFit" bindtap="previewImage" data-url="{{item}}" /></swiper-item>
+      </swiper>
+      <text wx:if="{{gift.displayImages.length > 1}}" class="gallery-count">{{currentImageIndex + 1}} / {{gift.displayImages.length}}</text>
+    </view>
+
+    <view class="product-summary">
+      <text class="product-name">{{gift.name}}</text>
+      <view class="price-row"><text class="points-price">{{gift.points_cost}}积分 + {{gift.coins_cost || 0}}金币</text><text class="stock-state {{gift.hasStock ? '' : 'sold-out'}}">{{gift.hasStock ? '本门店可申请' : '本门店暂无库存'}}</text></view>
+
+    </view>
+
+    <view class="store-card">
+      <view class="section-title"><view class="section-icon">店</view><view><text>领取门店</text><text>切换后会同步显示该门店库存</text></view></view>
+      <view class="store-picker" bindtap="openStores"><text>{{stores[storeIndex].name}}</text><text>查询 ›</text></view><text class="store-address-line">{{stores[storeIndex].address}}</text>
+    </view>
+
+    <view class="detail-section">
+      <text class="detail-heading">礼品介绍</text>
+      <text class="description">{{gift.description || '暂无礼品介绍'}}</text>
+    </view>
+    <view wx:if="{{gift.detailImages.length}}" class="detail-section detail-images">
+      <text class="detail-heading">图文详情</text>
+      <image wx:for="{{gift.detailImages}}" wx:key="*this" src="{{item}}" mode="widthFix" />
+    </view>
+
+    <view class="sticky-action">
+      <view class="sticky-price"><text>{{gift.points_cost}}积分</text><text>+ {{gift.coins_cost || 0}}金币</text></view>
+      <button disabled="{{!gift.canRedeem}}" loading="{{storeLoading}}" bindtap="openPickup">{{gift.actionLabel}}</button>
+    </view>
+  </block>
+</view>
+
+<view wx:if="{{showPickup}}" class="modal-root">
+  <view class="modal-mask" catchtap="closePickup"></view>
+  <view class="pickup-sheet">
+    <view class="modal-close" bindtap="closePickup" hover-class="modal-close-pressed" aria-label="关闭"><view class="modal-close-visual"></view></view>
+    <view class="sheet-grabber"></view><text class="pickup-title">确认到店领取</text>
+    <view class="selected-gift"><image src="{{gift.displayImage}}" mode="aspectFill"/><view><text>{{gift.name}}</text><text>{{gift.points_cost}}积分 + {{gift.coins_cost || 0}}金币</text></view></view>
+    <text class="field-label">领取门店</text><view class="field-box readonly-field">{{stores[storeIndex].name}}</view>
+    <text class="field-label">联系人</text><input class="field-box" value="{{contactName}}" placeholder="请输入联系人姓名" adjust-position="{{true}}" cursor-spacing="24" bindinput="nameInput" />
+    <text class="field-label">手机号</text><input class="field-box" type="number" value="{{contactMobile}}" placeholder="请输入手机号" adjust-position="{{true}}" cursor-spacing="24" bindinput="mobileInput" />
+    <checkbox-group bindchange="consentChange"><label class="consent-row"><checkbox value="agree" checked="{{consent}}" color="#05668d"/><text>同意该门店为本次领取预约联系我（不用于营销）</text></label></checkbox-group>
+    <button class="submit-action" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submitPickup">提交领取申请</button>
+  </view>
+</view>
+
+</view>

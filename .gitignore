@@ -1,0 +1,30 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Local development data
+database/*.sqlite3
+database/*.sqlite3-*
+backups/
+logs/
+
+# Runtime media uploads (never commit user-uploaded files)
+storage/uploads/
+storage/video-imports/
+storage/playback-lab/
+
+# Mini-program local-only files and demo media
+微信小程序/project.private.config.json
+微信小程序/media/
+
+# Editor and operating system
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

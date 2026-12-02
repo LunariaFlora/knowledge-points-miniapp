@@ -1,0 +1,20 @@
+<view class="reading-root" style="{{readingStyle}}"><view class="quiz-page">
+  <view wx:if="{{loading}}" class="quiz-message">正在读取题目…</view>
+  <view wx:elif="{{error}}" class="quiz-message"><text>{{error}}</text><button bindtap="load">重新读取题目</button></view>
+  <block wx:else>
+    <view class="quiz-summary"><text class="quiz-title">{{state.title}}</text><text>已获得 {{state.rewardProgress.earnedPoints}} 分 · 待领取 {{state.rewardProgress.pendingPoints}} 分</text></view>
+    <view wx:if="{{passed && state.configured}}" class="quiz-message"><text class="quiz-title">已通过答题</text><text>{{feedback || '已学习积分已发放，继续首次有效观看还可获得剩余积分。'}}</text><button bindtap="goBack">返回视频</button></view>
+    <view wx:elif="{{!state.configured || !state.enabled}}" class="quiz-message"><text>题目准备中，已学习的待领取积分会保留。</text><button bindtap="load">刷新题目</button><button class="secondary" bindtap="goBack">返回视频</button></view>
+    <view wx:elif="{{!state.unlocked}}" class="quiz-message"><text>有效观看达到 {{state.unlockPercent}}% 后可答题。</text><text>还需有效学习约 {{remainingMinutes}} 分钟。</text><button bindtap="goBack">继续观看</button></view>
+    <block wx:else>
+      <view wx:for="{{questions}}" wx:key="id" wx:for-item="question" class="quiz-question">
+        <text class="question-type">第 {{index+1}} 题 · {{question.type === 'text' ? '填空题' : question.type === 'multiple' ? '多选题' : '单选题'}}</text>
+        <text class="question-prompt">{{question.prompt}}</text>
+        <textarea wx:if="{{question.type === 'text'}}" class="answer-input" placeholder="请填写答案" maxlength="500" auto-height disabled="{{submitting}}" data-qid="{{question.id}}" bindinput="fill" />
+        <block wx:else><button wx:for="{{question.options}}" wx:for-item="option" wx:key="id" class="answer-option {{option.selected ? 'selected' : ''}}" disabled="{{submitting}}" data-qid="{{question.id}}" data-oid="{{option.id}}" bindtap="choose"><text class="selection-mark">{{option.selected ? '✓' : '○'}}</text><text>{{option.text}}</text></button></block>
+      </view>
+      <text wx:if="{{feedback}}" class="quiz-feedback" role="alert">{{feedback}}</text>
+      <button class="quiz-submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submit">提交答案 领取积分</button>
+    </block>
+  </block>
+</view></view>

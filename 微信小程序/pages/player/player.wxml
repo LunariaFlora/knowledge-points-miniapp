@@ -1,0 +1,31 @@
+<view class="reading-root" style="{{readingStyle}}">
+<view class="player-page"><view wx:if="{{limitMessage}}" class="watch-limit-message">{{limitMessage}}</view>
+  <view wx:if="{{loading}}" class="page-loading player-loading"><view class="loading-spinner"></view><text>正在加载视频…</text></view>
+  <view wx:elif="{{errorMessage}}" class="page-error">{{errorMessage}}<button bindtap="retry">重新加载</button></view>
+  <block wx:else>
+    <view class="player-card">
+      <video id="knowledge-video" data-source="{{videoUrl}}" src="{{videoUrl}}" poster="{{coverUrl}}" initial-time="{{resumePosition}}" autoplay="{{true}}" controls enable-progress-gesture enable-play-gesture show-center-play-btn bindplay="handlePlay" bindpause="handlePause" bindtimeupdate="handleTimeUpdate" bindended="handleEnded" binderror="handleVideoError" bindwaiting="handleWaiting" bindfullscreenchange="handleFullscreen" bindcontrolstoggle="handleControls">
+        <cover-view wx:if="{{subtitlesEnabled && subtitleText}}" class="subtitle">{{subtitleText}}</cover-view>
+        <cover-view wx:if="{{fullScreen && controlsVisible}}" class="fullscreen-tools"><cover-view wx:if="{{speedEnabled}}" class="fullscreen-action" bindtap="chooseSpeed">{{speed}} 倍速</cover-view><cover-view wx:if="{{video.subtitleCues.length}}" class="fullscreen-action" bindtap="toggleSubtitles">字幕{{subtitlesEnabled ? '开' : '关'}}</cover-view></cover-view>
+      </video>
+    </view>
+    <view wx:if="{{startingPlayback || buffering}}" class="buffering"><view class="loading-spinner"></view><text>{{playbackSlow ? '加载较慢，请稍候' : (startingPlayback ? '正在准备播放…' : '视频缓冲中…')}}</text></view>
+    <view wx:if="{{playbackSlow}}" class="playback-recovery"><button bindtap="continuePlayback">点击播放</button><button bindtap="retry">重新加载</button></view>
+    <view class="player-toolbar">
+      <button wx:if="{{speedEnabled}}" bindtap="chooseSpeed" aria-label="选择播放速度">{{speed}} 倍速</button>
+      <button wx:if="{{video.subtitleCues.length}}" bindtap="toggleSubtitles">字幕{{subtitlesEnabled ? '开' : '关'}}</button>
+      <button wx:if="{{canRestart}}" bindtap="restart">从头播放</button>
+    </view>
+    <text wx:if="{{resumeLabel}}" class="resume-note">{{resumeLabel}}</text>
+    <view class="video-detail-copy">
+      <text class="player-title">{{video.title}}</text>
+      <view wx:if="{{video.displayTags.length}}" class="player-tags"><text wx:for="{{video.displayTags}}" wx:key="*this" class="player-tag">{{item}}</text></view>
+      <text class="video-byline">{{brandName}} · {{video.view_count || 0}} 次观看</text>
+      <text class="video-summary">{{video.summary}}</text>
+      <text class="earned-note">本视频已得 {{earnedPoints}} 分</text>
+      <view wx:if="{{video.quizState.enabled}}" class="quiz-entry"><text>{{video.quizState.passed ? '答题已通过' : '答对题目后领取学习积分'}} · 待领取 {{video.quizState.rewardProgress.pendingPoints}} 分</text><button bindtap="openQuiz">{{video.quizState.passed ? '查看答题结果' : !video.quizState.configured ? '查看待领取积分' : video.quizState.unlocked ? '答题领取积分' : '查看答题进度'}}</button></view>
+    </view>
+  </block>
+</view>
+
+</view>

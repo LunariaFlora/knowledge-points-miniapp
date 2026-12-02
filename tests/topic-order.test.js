@@ -1,0 +1,15 @@
+const assert = require('node:assert/strict');
+const topics = require('../微信小程序/utils/topic-order');
+const videos = [{collection_id:2,category:'old'}, {collection_id:1}, {category:'其他专题'}];
+const defaults = topics.defaults(videos, [{id:1,name:'一'}, {id:2,name:'二'}, {id:3,name:'空合集'}]);
+assert.deepEqual(defaults.map(x=>x.id), ['all','collection-1','collection-2','category-其他专题']);
+const personal = topics.reconcile(defaults, ['all','collection-2','collection-2','deleted']);
+assert.deepEqual(personal.map(x=>x.id), ['all','collection-2','collection-1','category-其他专题']);
+assert.deepEqual(topics.move(personal,1,-1),personal);
+assert.deepEqual(topics.move(personal,0,1),personal);
+assert.equal(topics.move(personal,2,-1)[1].id,'collection-1');
+assert.equal(topics.move(personal,3,1)[3].id,'category-其他专题');
+assert.deepEqual(topics.reconcile(defaults, null),defaults);
+assert.notEqual(topics.key(1),topics.key(2));
+assert.equal(topics.topicId({collection_id:1,category:'renamed'}),'collection-1');
+console.log('PASS: backend order, stable IDs, pinned first, deduplication, stale/new topics, bounds and account isolation');

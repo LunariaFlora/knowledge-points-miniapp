@@ -1,0 +1,15 @@
+.reading-page{padding:32rpx 28rpx calc(40rpx + env(safe-area-inset-bottom));box-sizing:border-box}
+.reading-heading{display:block;font-size:var(--reading-32-44,44rpx);font-weight:800;color:#203f37}
+.reading-intro,.mode-description,.reading-footnote{display:block;font-size:var(--reading-28-42,42rpx);line-height:1.6;color:#405a53;margin-top:16rpx}
+.mode-card{background:#fff;border-radius:24rpx;padding:28rpx;margin-top:28rpx}
+.mode-title{display:block;font-size:var(--reading-32-44,44rpx);font-weight:800;color:#203f37}
+/* Noninteractive typography illustrations: paper layout without action controls. */
+.reading-example{margin:24rpx 0;padding:24rpx 28rpx;background:#f3f7f5;border-left:5rpx solid #a5c5bd;pointer-events:none;color:#304b42;line-height:1.6}
+.paper-heading{font-weight:750;margin-bottom:12rpx}
+.paper-divider{height:2rpx;background:#d5e2dc;margin:18rpx 0}
+.example-standard{font-size:28rpx}
+.example-care{font-size:42rpx}
+.mode-action{display:flex;align-items:center;justify-content:center;width:100%;min-height:104rpx;padding:20rpx 24rpx;box-sizing:border-box;border-radius:18rpx;background:#198f9b;color:#fff;font-size:var(--reading-32-44,44rpx);font-weight:750;line-height:1.4;text-align:center}
+.mode-action.mode-selected[disabled]{background:#e3f2ef;color:#185d58;border:2rpx solid #8ebfb4;opacity:1}
+.mode-pressed{opacity:.8}
+.reading-footnote{margin:28rpx 4rpx 0}

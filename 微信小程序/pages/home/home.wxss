@@ -1,0 +1,37 @@
+.home-page { min-height:100vh;padding-bottom:calc(98rpx + env(safe-area-inset-bottom)); }
+.health-banner { width:calc(100% - 44rpx);margin:22rpx;border-radius:28rpx;overflow:hidden;background:#e8f3ed; }
+.health-banner-image { width:100%;display:block; }
+.health-banner-pending { position:relative;min-height:353rpx;background:transparent; }
+.banner-image-pending { position:absolute;top:0;left:0;opacity:0; }
+.health-banner-active { opacity:.9; }
+.banner-fallback { min-height:280rpx;padding:32rpx;display:flex;flex-direction:column;justify-content:center;gap:28rpx;color:#205b43;font-size:var(--reading-34-44,44rpx); }
+.section-copy { padding: 28rpx 30rpx 20rpx; }
+.section-title, .section-subtitle, .gift-name, .market-price, .points-price { display: block; }
+.section-title { font-size:var(--reading-40-44,44rpx); font-weight: 800; }
+.section-subtitle { margin-top: 8rpx; color: #52645f; font-size:var(--reading-27-42,42rpx); white-space: pre-line; }
+.gift-grid { padding: 0 26rpx; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22rpx; }
+.gift-tile { overflow: hidden; padding-bottom: 26rpx; background: #fff; border-radius: 26rpx; box-shadow: 0 12rpx 30rpx rgba(21,116,96,.08); }
+.gift-tile-active { opacity: .9; transform: scale(.99); }
+.image-wrap { height: 282rpx; margin: 14rpx; position: relative; overflow: hidden; background: #eef1f0; border-radius: 16rpx; }
+.gift-image { width: 100%; height: 100%; display: block; }
+.market-badge { position: absolute; right: 10rpx; top: 10rpx; padding: 6rpx 12rpx; color: #e20c2d; background: rgba(255,255,255,.92); border-radius: 16rpx; font-size:var(--reading-21-42,42rpx); font-weight: 800; }
+.gift-name { margin: 2rpx 20rpx 0; overflow: hidden; color: #123b35; font-size:var(--reading-31-42,42rpx); font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+.market-price { margin: 8rpx 20rpx 0; color: #52645f; font-size:var(--reading-24-42,42rpx); text-decoration: line-through; }
+.points-price { margin: 4rpx 20rpx 0; color: #0f9f79; font-size:var(--reading-31-42,42rpx); font-weight: 800; }
+.profile-prompt-modal { position: fixed; inset: 0; z-index: 1000; }
+.profile-prompt-mask { position: absolute; inset: 0; background: rgba(0,0,0,.56); }
+.profile-prompt-card { box-sizing: border-box; position: absolute; left: 44rpx; right: 44rpx; top: 50%; padding: 58rpx 36rpx 34rpx; display: flex; flex-direction: column; align-items: center; background: #fff; border-radius: 30rpx; transform: translateY(-50%); }
+.profile-prompt-title { color: #153f36; font-size:var(--reading-40-44,44rpx); font-weight: 800; }
+.avatar-chooser { width: 100%; min-height: 92rpx; margin-top: 28rpx; display: flex; align-items: center; justify-content: center; color: #0b8e71; background: #eef9f6; border: 2rpx dashed #9ed9c8; border-radius: 20rpx; font-size:var(--reading-28-42,42rpx); font-weight: 700; }
+.avatar-chooser image { width: 78rpx; height: 78rpx; border-radius: 50%; }
+.avatar-chooser-pressed { background: #e3f5ef; }
+.nickname-input { box-sizing: border-box; width: 100%; height: 84rpx; margin-top: 18rpx; padding: 0 24rpx; color: #173f35; background: #fff; border: 2rpx solid #cfe0db; border-radius: 18rpx; font-size:var(--reading-29-42,42rpx); }
+.profile-prompt-button { width: 100%; height: 88rpx; margin-top: 18rpx; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 44rpx; font-size:var(--reading-29-42,42rpx); font-weight: 800; text-align: center; }
+.profile-prompt-button { color: #fff; background: #198f9b; }
+.profile-prompt-button-pressed { opacity: .88; }
+
+.home-page{padding-bottom:calc(180rpx + env(safe-area-inset-bottom))}
+.gift-name{white-space:normal;line-height:1.45}.market-price{color:#52645f}.points-price{color:#18705b}
+.section-heading{display:flex;align-items:center;justify-content:space-between;gap:20rpx;flex-wrap:wrap}
+.rules-entry{flex:none;margin:0;padding:10rpx 20rpx;min-height:64rpx;display:flex;align-items:center;justify-content:center;background:#e9efed;color:#536760;border:2rpx solid #cbd8d3;border-radius:16rpx;font-size:var(--reading-29-40,40rpx);line-height:1.4;font-weight:500}
+.rules-entry-pressed{background:#dce6e1}
